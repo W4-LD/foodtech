@@ -130,8 +130,26 @@ CREATE DATABASE foodtech OWNER foodtech;
 ### Production
 
 ```bash
-npm run build && npm run db:deploy && NODE_ENV=production npm start
+npm run build
+npm run start:prod      # = db:deploy (migrations) → db:bootstrap → start
 ```
+
+`db:bootstrap` (`prisma/bootstrap.ts`) is production-safe and runs on every start:
+- It loads the starter catalog if it's missing. It is create-only, so it never overwrites admin edits.
+- It creates the **first admin** from `ADMIN_EMAIL` / `ADMIN_PASSWORD`, but only while the database has no admin. It never resets a password.
+- It creates no example accounts. Once the admin exists, you can delete the two variables.
+
+### Deploying to Render (from GitHub)
+
+| Setting | Value |
+| --- | --- |
+| Runtime | Node |
+| Build command | `npm install --include=dev && npm run build` |
+| Start command | `npm run start:prod` |
+| Env vars | `DATABASE_URL` (Render Postgres **internal** URL), `SESSION_SECRET`, `NODE_ENV=production`, `TRUST_PROXY=1`, `CLIENT_ORIGIN=https://<service>.onrender.com`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
+
+- Migrations run at start, not during the build, because Render's build step can't reach the private database network.
+- Every push to `main` redeploys automatically.
 
 A single Node process serves the built React app, the REST API and Socket.IO on one port.
 Cookies become `__Host-ft_session` + `Secure`, so HTTPS is required.
