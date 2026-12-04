@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand palette: herb green + tomato, on a warm cream base */
+  --color-cream-50: #fffdf8;
+  --color-cream-100: #fbf6ec;
+  --color-cream-200: #f3ead8;
+
+  --color-herb-50: #effaf2;
+  --color-herb-100: #d8f2df;
+  --color-herb-500: #22a04b;
+  --color-herb-600: #178a3c;
+  --color-herb-700: #136b31;
+  --color-herb-800: #14532d;
+  --color-herb-900: #0f3d22;
+
+  --color-tomato-50: #fff3ed;
+  --color-tomato-100: #ffe2d3;
+  --color-tomato-500: #f2602b;
+  --color-tomato-600: #db4a17;
+  --color-tomato-700: #b53a12;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply min-h-dvh bg-cream-50 text-stone-800;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-herb-600;
+  }
+}
