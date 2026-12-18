@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+@import 'leaflet/dist/leaflet.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../../app/**/*.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --color-ink: #0f1a14;
+    --color-brand-50: #eef6f1;
+    --color-brand-100: #d5eadd;
+    --color-brand-200: #aed6bf;
+    --color-brand-500: #2f7a55;
+    --color-brand-600: #24654a;
+    --color-brand-700: #1d513c;
+    --color-brand-800: #173f30;
+    --color-brand-900: #102d22;
+    --color-citrus: #d6f26b;
+}
+
+@layer base {
+    body { @apply bg-stone-50 text-ink antialiased; }
+    h1, h2, h3 { @apply tracking-tight; }
+    [x-cloak] { display: none !important; }
+}
+
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-brand-700 text-white hover:bg-brand-800; }
+@utility btn-citrus { @apply btn bg-citrus text-ink hover:brightness-95; }
+@utility btn-ghost { @apply btn bg-white text-ink ring-1 ring-stone-200 hover:bg-stone-100; }
+@utility btn-danger { @apply btn bg-rose-600 text-white hover:bg-rose-700; }
+@utility btn-sm { @apply px-3.5 py-1.5 text-xs; }
+@utility card { @apply rounded-3xl bg-white ring-1 ring-stone-200/80 shadow-[0_1px_2px_rgba(16,45,34,0.04)]; }
+@utility input { @apply block w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm ring-1 ring-stone-300 placeholder:text-stone-400 focus:ring-2 focus:ring-brand-500 focus:outline-none; }
+@utility label { @apply mb-1.5 block text-sm font-medium text-stone-700; }
+@utility error { @apply mt-1 text-xs font-medium text-rose-600; }
+@utility badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+@utility chip { @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-stone-200 bg-white text-stone-700 hover:bg-stone-100 cursor-pointer; }
+@utility chip-on { @apply bg-brand-700 text-white ring-brand-700 hover:bg-brand-800; }
+@utility eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-brand-600; }
+@utility range { @apply w-full accent-brand-700; }
+@utility table-base { @apply w-full text-left text-sm; & th { @apply px-4 py-3 text-xs font-semibold uppercase tracking-wide text-stone-500 bg-stone-50; } & td { @apply px-4 py-3 border-t border-stone-100 align-middle; } }
+
+.leaflet-container { font-family: inherit; border-radius: 1.25rem; }
+.ft-pin { display: grid; place-items: center; border-radius: 9999px; color: #fff; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.25); border: 3px solid #fff; }
+.ft-pin-home { background: #1d513c; width: 34px; height: 34px; }
+.ft-pin-driver { background: #0f1a14; width: 38px; height: 38px; }
+.ft-pin-driver.stale { background: #78716c; }

@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Services\Ordering;
+
+use App\Enums\OrderStatus;
+use App\Events\OrderStatusUpdated;
+use App\Exceptions\BusinessRuleException;
+use App\Models\Order;
+use App\Models\OrderStatusHistory;
+use App\Models\SubscriptionMeal;
+use App\Models\User;
+use App\Notifications\OrderReadyForDelivery;
+use App\Notifications\OrderStatusChanged;
+use App\Enums\RoleName;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+
+/**
+ * The only way an order changes status. Checks who may make the move,
+ * uses an optimistic lock so two people can't double-update, records
+ * history, keeps stock/subscription/delivery in sync, and notifies.
+ */
+class OrderStatusService
+{
+    public function __construct(private readonly StockService $stock) {}
+
+    /**
+     * @param  string|null  $asRole  role to check against; defaults to the actor's role (or "customer" for guests)
+     */
+    public function transition(Order $order, OrderStatus $to, ?User $actor, ?string $note = null, ?string $asRole = null): Order
+    {
+        $from = $order->status;
+        $role = $asRole ?? ($actor?->roleName()?->value ?? 'customer');
+
+        if ($role === 'customer' && $actor && $order->user_id !== $actor->id) {
+            throw new BusinessRuleException('You can only change your own orders.');
+        }
+        if (! $from->canTransitionTo($to, $role)) {
+            throw new BusinessRuleException("This order can't move from “{$from->label()}” to “{$to->label()}”.");
+        }
+
+        DB::transaction(function () use ($order, $from, $to, $actor, $note) {
+            $stamps = match ($to) {
+                OrderStatus::Confirmed => ['confirmed_at' => now()],
+                OrderStatus::Ready => ['ready_at' => now()],
+                OrderStatus::OutForDelivery => ['out_for_delivery_at' => now()],
+                OrderStatus::Delivered => ['delivered_at' => now()],
+                OrderStatus::Cancelled => ['cancelled_at' => now(), 'cancel_reason' => $note],
+                default => [],
+            };
+            $updated = Order::query()->whereKey($order->id)->where('status', $from->value)
+                ->update(['status' => $to->value, 'updated_at' => now()] + $stamps);
+            if ($updated === 0) {
+                throw new BusinessRuleException('This order was just updated by someone else. Refresh and try again.');
+            }
+
+            OrderStatusHistory::create([
+                'order_id' => $order->id, 'from_status' => $from, 'to_status' => $to, 'user_id' => $actor?->id, 'note' => $note,
+            ]);
+
+            if ($to === OrderStatus::Confirmed && config('foodtech.stock.deduct_on') === 'confirmed') {
+                $need = [];
+                foreach ($order->items()->with('ingredients')->get() as $item) {
+                    foreach ($item->ingredients as $ing) {
+                        if ($ing->ingredient_id) {
+                            $need[$ing->ingredient_id] = ($need[$ing->ingredient_id] ?? 0) + $ing->amount * $item->quantity;
+                        }
+                    }
+                }
+                $this->stock->reserve($need, $order->id);
+            }
+
+            if ($to === OrderStatus::Cancelled) {
+                $this->stock->release($order->id);
+                $order->assignment?->update(['status' => 'failed']);
+                SubscriptionMeal::query()->where('order_id', $order->id)->update(['status' => 'skipped']);
+                $order->payments()->where('status', 'pending')->update(['status' => 'failed']);
+            }
+            if ($to === OrderStatus::Delivered) {
+                SubscriptionMeal::query()->where('order_id', $order->id)->update(['status' => 'delivered']);
+                $order->assignment?->update(['status' => 'delivered', 'delivered_at' => now()]);
+                // Cash collected at the door.
+                $order->payments()->where('method', 'cash_on_delivery')->where('status', 'pending')
+                    ->update(['status' => 'paid', 'paid_at' => now()]);
+            }
+            if ($to === OrderStatus::Ready && $from === OrderStatus::AssignedToDriver) {
+                $order->assignment()->delete(); // unassigned by admin
+            }
+        });
+
+        $order->refresh();
+        if ($to === OrderStatus::Delivered && $order->subscription) {
+            app(\App\Services\Subscriptions\SubscriptionService::class)->refreshCompletion($order->subscription);
+        }
+        broadcast_safely(new OrderStatusUpdated($order));
+        $order->user?->notify(new OrderStatusChanged($order));
+        if ($to === OrderStatus::Ready) {
+            $staff = User::query()->whereHas('role', fn ($q) => $q->where('name', RoleName::Admin->value))->where('is_active', true)->get();
+            Notification::send($staff, new OrderReadyForDelivery($order));
+        }
+
+        return $order;
+    }
+}
