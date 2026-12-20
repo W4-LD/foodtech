@@ -44,7 +44,7 @@ class Cart
     {
         $items = $this->items();
         if (count($items) >= self::MAX_ITEMS) {
-            throw new \App\Exceptions\BusinessRuleException('Your order can contain up to '.self::MAX_ITEMS.' different plates.');
+            throw new \App\Exceptions\BusinessRuleException(__('Your order can contain up to :n different plates.', ['n' => self::MAX_ITEMS]));
         }
         $recipe = $this->resolver->normalize($recipe);
         $this->resolver->resolve($recipe, $this->adjustmentFor($mealId));

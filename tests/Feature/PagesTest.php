@@ -26,7 +26,7 @@ class PagesTest extends TestCase
         [$order] = app(OrderService::class)->place([$this->plate()], $this->customerData(), $c);
         $sub = app(SubscriptionService::class)->purchase($c, MealPackage::query()->where('type', 'athlete')->first(), [
             'start_date' => today()->addDays(2)->toDateString(), 'weekdays' => [1, 2, 3, 4, 5, 6, 7], 'time_slots' => ['lunch', 'dinner'],
-            'delivery_address' => 'Anfa', 'phone' => '0600000005', 'payment_method' => 'cash_on_delivery',
+            'delivery_address' => 'Boulevard Mohammed V, Tanger', 'delivery_lat' => 35.7712, 'delivery_lng' => -5.8060, 'phone' => '0600000005', 'payment_method' => 'cash_on_delivery',
         ]);
 
         $this->actingAs($c);
@@ -44,7 +44,7 @@ class PagesTest extends TestCase
         [$order] = app(OrderService::class)->place([$this->plate()], $this->customerData());
         $sub = app(SubscriptionService::class)->purchase($this->user('customer'), MealPackage::query()->where('type', 'standard')->first(), [
             'start_date' => today()->addDay()->toDateString(), 'weekdays' => [1, 2, 3, 4, 5, 6, 7], 'time_slots' => ['lunch'],
-            'delivery_address' => 'Anfa', 'phone' => '0600000005', 'payment_method' => 'cash_on_delivery',
+            'delivery_address' => 'Boulevard Mohammed V, Tanger', 'delivery_lat' => 35.7712, 'delivery_lng' => -5.8060, 'phone' => '0600000005', 'payment_method' => 'cash_on_delivery',
         ]);
 
         $this->actingAs($this->user('admin'));

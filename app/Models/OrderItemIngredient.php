@@ -27,4 +27,9 @@ class OrderItemIngredient extends Model
     {
         return $this->belongsTo(Ingredient::class);
     }
+
+    public function displayName(): string
+    {
+        return (string) ($this->ingredient?->localized('name') ?? $this->name);
+    }
 }

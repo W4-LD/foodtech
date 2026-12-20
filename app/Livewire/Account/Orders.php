@@ -28,7 +28,7 @@ class Orders extends Component
 
             return null;
         }
-        session()->flash('success', 'Plates added to your order. Prices are updated to today\'s menu.');
+        session()->flash('success', __('Plates added to your order. Prices are updated to today\'s menu.'));
 
         return $this->redirectRoute('cart');
     }

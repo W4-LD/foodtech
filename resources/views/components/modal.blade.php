@@ -6,7 +6,7 @@
             @if ($title)
                 <div class="mb-4 flex items-center justify-between gap-4">
                     <h2 class="text-lg font-semibold">{{ $title }}</h2>
-                    <button type="button" @click="open = false" class="grid size-8 place-items-center rounded-full hover:bg-stone-100" aria-label="Close">✕</button>
+                    <button type="button" @click="open = false" class="grid size-8 place-items-center rounded-full hover:bg-stone-100" aria-label="{{ __('Close') }}">✕</button>
                 </div>
             @endif
             {{ $slot }}

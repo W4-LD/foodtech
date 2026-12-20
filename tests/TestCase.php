@@ -35,7 +35,7 @@ abstract class TestCase extends BaseTestCase
     {
         return array_merge([
             'customer_name' => 'Guest Tester', 'customer_phone' => '0612345678', 'customer_email' => null,
-            'delivery_address' => '10 Rue Test, Maarif', 'delivery_lat' => 33.5850, 'delivery_lng' => -7.6300,
+            'delivery_address' => '10 Rue Test, Maarif', 'delivery_lat' => 35.7700, 'delivery_lng' => -5.8050,
         ], $over);
     }
 }

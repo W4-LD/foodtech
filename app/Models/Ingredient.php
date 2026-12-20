@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTranslations;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,9 @@ use Illuminate\Support\Facades\Storage;
  */
 class Ingredient extends Model
 {
-    protected $fillable = [
+    use HasTranslations;
+
+    protected $fillable = ['translations',
         'ingredient_category_id', 'name', 'slug', 'description', 'image_path', 'unit', 'base_amount', 'grams_per_piece',
         'price_cents', 'calories', 'protein', 'carbs', 'fat', 'default_amount', 'min_amount', 'max_amount',
         'step', 'is_active', 'sort_order',

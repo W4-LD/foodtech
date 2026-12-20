@@ -65,7 +65,7 @@ class Profile extends Component
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($u->id)],
             'phone' => ['required', 'regex:/^\+?[0-9 ]{9,15}$/'],
             'address' => 'nullable|string|max:255',
-            'lat' => 'nullable|numeric|between:-90,90',
+            'lat' => ['nullable', 'numeric', 'between:-90,90', ...($this->lat !== null ? [new \App\Rules\InDeliveryZone($this->lng)] : [])],
             'lng' => 'nullable|numeric|between:-180,180',
             'instructions' => 'nullable|string|max:500',
             'calorieGoal' => 'nullable|integer|between:800,6000',
@@ -81,7 +81,7 @@ class Profile extends Component
             'calorie_goal' => $this->calorieGoal ?: null, 'protein_goal' => $this->proteinGoal ?: null, 'carbs_goal' => $this->carbsGoal ?: null, 'fat_goal' => $this->fatGoal ?: null,
             'preferred_proteins' => array_values($this->preferredProteins), 'excluded_ingredient_ids' => array_map('intval', $this->excluded),
         ]);
-        $this->dispatch('toast', message: 'Profile saved.');
+        $this->dispatch('toast', message: __('Profile saved.'));
     }
 
     public function changePassword(): void
@@ -89,7 +89,7 @@ class Profile extends Component
         $this->validate(['currentPassword' => 'required|current_password', 'password' => ['required', 'confirmed', Password::min(8)]]);
         auth()->user()->update(['password' => Hash::make($this->password)]);
         $this->reset('currentPassword', 'password', 'password_confirmation');
-        $this->dispatch('toast', message: 'Password updated.');
+        $this->dispatch('toast', message: __('Password updated.'));
     }
 
     public function render()
@@ -97,6 +97,7 @@ class Profile extends Component
         return view('livewire.account.profile', [
             'ingredients' => Ingredient::query()->orderBy('name')->get(['id', 'name']),
             'center' => config('foodtech.delivery.map_center'),
+            'zone' => \App\Support\DeliveryZone::forMap(),
         ]);
     }
 }

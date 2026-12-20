@@ -41,4 +41,10 @@ class OrderItem extends Model
     {
         return $this->hasMany(OrderItemIngredient::class);
     }
+
+    /** The plate name in the reader's language (menu meals are translated; custom names stay as written). */
+    public function displayName(): string
+    {
+        return $this->meal_id && $this->meal && $this->meal->name === $this->name ? (string) $this->meal->localized('name') : (string) $this->name;
+    }
 }

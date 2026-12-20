@@ -34,7 +34,7 @@ class Settings extends Component
         Setting::put('delivery_fee_cents', (int) round($this->deliveryFee * 100));
         Setting::put('custom_plate_fee_cents', (int) round($this->customPlateFee * 100));
         Setting::put('currency', mb_strtoupper($this->currency));
-        $this->dispatch('toast', message: 'Settings saved.');
+        $this->dispatch('toast', message: __('Settings saved.'));
     }
 
     public function render()

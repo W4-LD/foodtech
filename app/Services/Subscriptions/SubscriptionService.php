@@ -11,6 +11,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionMeal;
 use App\Models\User;
 use App\Services\Ordering\OrderService;
+use App\Services\Notify;
 use App\Services\Ordering\PlateResolver;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -39,7 +40,7 @@ class SubscriptionService
         $weekdays = array_values(array_unique(array_filter(array_map('intval', $weekdays), fn ($d) => $d >= 1 && $d <= 7)));
         $slots = array_values(array_intersect(self::TIME_SLOTS, $slots));
         if (! $weekdays || ! $slots) {
-            throw new BusinessRuleException('Choose at least one delivery day and one meal time.');
+            throw new BusinessRuleException(__('Choose at least one delivery day and one meal time.'));
         }
         $plan = [];
         $end = $start->copy()->addDays($package->duration_days - 1);
@@ -53,7 +54,7 @@ class SubscriptionService
             }
         }
         if (count($plan) < $package->meals_count) {
-            throw new BusinessRuleException("These days don't fit {$package->meals_count} meals into {$package->duration_days} days. Add more delivery days or a second meal per day.");
+            throw new BusinessRuleException(__('These days don\'t fit :n meals into :days days. Add more delivery days or a second meal per day.', ['n' => $package->meals_count, 'days' => $package->duration_days]));
         }
 
         return $plan;
@@ -65,15 +66,18 @@ class SubscriptionService
     public function purchase(User $user, MealPackage $package, array $data): Subscription
     {
         if (! $package->is_active) {
-            throw new BusinessRuleException('This package is not available right now.');
+            throw new BusinessRuleException(__('This package is not available right now.'));
         }
         $start = Carbon::parse($data['start_date'])->startOfDay();
         if ($start->lte(today())) {
-            throw new BusinessRuleException('Subscriptions start tomorrow at the earliest.');
+            throw new BusinessRuleException(__('Subscriptions start tomorrow at the earliest.'));
         }
         $plan = $this->planDates($package, $start, $data['weekdays'], $data['time_slots']);
+        if (! \App\Support\DeliveryZone::contains($data['delivery_lat'] ?? null, $data['delivery_lng'] ?? null)) {
+            throw new BusinessRuleException(\App\Support\DeliveryZone::errorMessage());
+        }
 
-        return DB::transaction(function () use ($user, $package, $data, $start, $plan) {
+        $sub = DB::transaction(function () use ($user, $package, $data, $start, $plan) {
             $sub = Subscription::create([
                 'user_id' => $user->id,
                 'meal_package_id' => $package->id,
@@ -108,6 +112,9 @@ class SubscriptionService
 
             return $sub->load('meals', 'package');
         });
+        $this->announce($sub, 'started');
+
+        return $sub;
     }
 
     /**
@@ -120,10 +127,10 @@ class SubscriptionService
     {
         $sub = $slot->subscription;
         if ($sub->user_id !== $user->id && ! $user->isAdmin()) {
-            throw new BusinessRuleException('This subscription is not yours.');
+            throw new BusinessRuleException(__('This subscription is not yours.'));
         }
         if (! $sub->isActive() || ! $slot->isEditable()) {
-            throw new BusinessRuleException('This meal can no longer be changed (changes close the day before delivery).');
+            throw new BusinessRuleException(__('This meal can no longer be changed (changes close the day before delivery).'));
         }
 
         $meal = $mealId ? Meal::query()->with('ingredients')->find($mealId) : null;
@@ -131,13 +138,13 @@ class SubscriptionService
             case PackageType::Standard:
                 $options = $this->dailyMenu->optionsFor($slot->delivery_date);
                 if (! $meal || ! $options->contains('id', $meal->id)) {
-                    throw new BusinessRuleException('Pick one of the three meals offered for that day.');
+                    throw new BusinessRuleException(__('Pick one of the three meals offered for that day.'));
                 }
                 $recipe = $meal->recipe();
                 break;
             case PackageType::Customize:
                 if (! $meal || ! $meal->is_active) {
-                    throw new BusinessRuleException('Start from a meal on the menu, then customize it.');
+                    throw new BusinessRuleException(__('Start from a meal on the menu, then customize it.'));
                 }
                 break;
             case PackageType::Athlete:
@@ -145,8 +152,12 @@ class SubscriptionService
         }
 
         $this->writeSlot($slot, $recipe, $meal, $name);
+        $fresh = $slot->fresh('ingredientLines.ingredient');
+        Notify::user($sub->user, 'subscription_meal_changed', [
+            'date' => $fresh->delivery_date->toDateString(), 'slot' => $fresh->time_slot, 'meal' => (string) $fresh->name, 'actor' => $user->name,
+        ], route('account.subscriptions.show', $sub));
 
-        return $slot->fresh('ingredientLines.ingredient');
+        return $fresh;
     }
 
     /** Copy one slot's meal into every still-empty editable slot. Returns how many were filled. */
@@ -173,6 +184,7 @@ class SubscriptionService
             $sub->update(['status' => 'cancelled', 'cancelled_at' => now()]);
             $sub->meals()->where('status', 'scheduled')->update(['status' => 'skipped']);
         });
+        $this->announce($sub->fresh('package', 'user'), 'cancelled', $by);
     }
 
     /**
@@ -223,6 +235,11 @@ class SubscriptionService
             }
         }
 
+        if ($created || $failed) {
+            Notify::roles([\App\Enums\RoleName::Admin, \App\Enums\RoleName::Chef], 'subscription_orders_generated',
+                ['count' => $created, 'failed' => count($failed), 'date' => $date->toDateString()], route('kitchen.board'), $failed ? 'warning' : 'info');
+        }
+
         return ['created' => $created, 'failed' => $failed];
     }
 
@@ -230,6 +247,7 @@ class SubscriptionService
     {
         if ($sub->status === 'active' && $sub->remainingMeals() === 0) {
             $sub->update(['status' => 'completed']);
+            Notify::user($sub->user, 'subscription_completed', ['package' => $sub->package->name], route('plans'), 'success');
         }
     }
 
@@ -238,7 +256,7 @@ class SubscriptionService
         $meal = $this->dailyMenu->optionsFor($date)->first()
             ?? Meal::query()->active()->with('ingredients')->orderByDesc('is_featured')->first();
         if (! $meal) {
-            throw new BusinessRuleException('No meal available to fill an empty slot.');
+            throw new BusinessRuleException(__('No meal available to fill an empty slot.'));
         }
         $this->writeSlot($slot, $meal->recipe(), $meal);
     }
@@ -261,5 +279,13 @@ class SubscriptionService
                 'weight_g' => $totals->weightG,
             ]);
         });
+    }
+
+    private function announce(Subscription $sub, string $event, ?User $by = null): void
+    {
+        $p = ['package' => $sub->package->name, 'package_id' => $sub->meal_package_id, 'customer' => $sub->user->name,
+            'date' => $sub->starts_on->toDateString(), 'total_cents' => $sub->price_cents, 'actor' => $by?->name ?? $sub->user->name];
+        Notify::user($sub->user, "subscription_$event", $p, route('account.subscriptions.show', $sub), $event === 'started' ? 'success' : 'warning');
+        Notify::admins("subscription_{$event}_staff", $p, route('admin.subscriptions.show', $sub), 'info', $by?->id);
     }
 }

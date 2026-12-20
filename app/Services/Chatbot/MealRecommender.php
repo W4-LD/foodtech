@@ -22,35 +22,64 @@ class MealRecommender
     /** @return list<array> best first */
     public function recommend(Criteria $c, int $limit = 3): array
     {
-        $meals = Meal::query()->active()->with(['ingredients.stock', 'ingredients.category'])->get();
+        return array_slice($this->rank($c), 0, $limit);
+    }
+
+    /**
+     * Every eligible meal, tuned to the criteria and ranked (best first).
+     *
+     * @param  Collection<int, Meal>|null  $meals  defaults to all active meals
+     * @param  bool  $tune  false keeps the chef's recipe (Standard plan)
+     * @return list<array>
+     */
+    public function rank(Criteria $c, ?Collection $meals = null, bool $tune = true): array
+    {
+        $meals ??= Meal::query()->active()->with(['ingredients.stock', 'ingredients.category'])->get();
         $results = [];
         foreach ($meals as $meal) {
-            if ($meal->ingredients->isEmpty()) {
-                continue;
+            if ($r = $this->evaluate($meal, $c, $tune)) {
+                $results[] = $r;
             }
-            if (array_intersect($meal->ingredients->pluck('id')->all(), $c->excludedIngredientIds)) {
-                continue;
-            }
-            if ($c->vegetarian && $meal->ingredients->contains(fn ($i) => preg_match(self::MEAT_WORDS, $i->name))) {
-                continue;
-            }
-            $amounts = $meal->ingredients->mapWithKeys(fn ($i) => [$i->id => (float) $i->pivot->amount])->all();
-            $amounts = $this->tune($meal->ingredients->keyBy('id'), $amounts, $c);
-            $totals = $this->totals($meal->ingredients->keyBy('id'), $amounts, $meal->price_adjustment_cents);
-            if (! $this->inStock($meal->ingredients->keyBy('id'), $amounts)) {
-                continue;
-            }
-            $results[] = [
-                'score' => $this->score($meal, $totals, $c),
-                'meal' => $meal,
-                'amounts' => $amounts,
-                'totals' => $totals,
-                'tuned' => $amounts != $meal->ingredients->mapWithKeys(fn ($i) => [$i->id => (float) $i->pivot->amount])->all(),
-            ];
         }
         usort($results, fn ($a, $b) => $a['score'] <=> $b['score']);
 
-        return array_map(fn ($r) => $this->present($r, $c), array_slice($results, 0, $limit));
+        return array_map(fn ($r) => $this->present($r, $c), $results);
+    }
+
+    /** One meal tuned to the criteria, or null if it is excluded or out of stock. */
+    public function fit(Meal $meal, Criteria $c, bool $tune = true): ?array
+    {
+        $meal->loadMissing(['ingredients.stock', 'ingredients.category']);
+        $r = $this->evaluate($meal, $c, $tune);
+
+        return $r ? $this->present($r, $c) : null;
+    }
+
+    private function evaluate(Meal $meal, Criteria $c, bool $tune): ?array
+    {
+        if ($meal->ingredients->isEmpty()) {
+            return null;
+        }
+        if (array_intersect($meal->ingredients->pluck('id')->all(), $c->excludedIngredientIds)) {
+            return null;
+        }
+        if ($c->vegetarian && $meal->ingredients->contains(fn ($i) => preg_match(self::MEAT_WORDS, $i->name))) {
+            return null;
+        }
+        $original = $meal->ingredients->mapWithKeys(fn ($i) => [$i->id => (float) $i->pivot->amount])->all();
+        $amounts = $tune ? $this->tune($meal->ingredients->keyBy('id'), $original, $c) : $original;
+        $totals = $this->totals($meal->ingredients->keyBy('id'), $amounts, $meal->price_adjustment_cents);
+        if (! $this->inStock($meal->ingredients->keyBy('id'), $amounts)) {
+            return null;
+        }
+
+        return [
+            'score' => $this->score($meal, $totals, $c),
+            'meal' => $meal,
+            'amounts' => $amounts,
+            'totals' => $totals,
+            'tuned' => $amounts != $original,
+        ];
     }
 
     /** @param  Collection<int, Ingredient>  $ings */
@@ -201,32 +230,35 @@ class MealRecommender
         $t = $r['totals'];
         $checks = [];
         if ($c->targetCalories) {
-            $checks[] = ['ok' => abs($t->calories - $c->targetCalories) <= $c->targetCalories * 0.1, 'text' => round($t->calories).' kcal (target '.$c->targetCalories.')'];
+            $checks[] = ['ok' => abs($t->calories - $c->targetCalories) <= $c->targetCalories * 0.1, 'text' => __(':value kcal (target :target)', ['value' => round($t->calories), 'target' => $c->targetCalories])];
         }
         if ($c->minProtein) {
-            $checks[] = ['ok' => $t->protein >= $c->minProtein, 'text' => round($t->protein).' g protein (min '.$c->minProtein.' g)'];
+            $checks[] = ['ok' => $t->protein >= $c->minProtein, 'text' => __(':value g protein (min :target g)', ['value' => round($t->protein), 'target' => $c->minProtein])];
         }
         if ($c->maxCarbs !== null) {
-            $checks[] = ['ok' => $t->carbs <= $c->maxCarbs, 'text' => round($t->carbs).' g carbs (max '.$c->maxCarbs.' g)'];
+            $checks[] = ['ok' => $t->carbs <= $c->maxCarbs, 'text' => __(':value g carbs (max :target g)', ['value' => round($t->carbs), 'target' => $c->maxCarbs])];
         }
         if ($c->maxFat !== null) {
-            $checks[] = ['ok' => $t->fat <= $c->maxFat, 'text' => round($t->fat).' g fat (max '.$c->maxFat.' g)'];
+            $checks[] = ['ok' => $t->fat <= $c->maxFat, 'text' => __(':value g fat (max :target g)', ['value' => round($t->fat), 'target' => $c->maxFat])];
         }
         if ($c->maxPriceCents) {
-            $checks[] = ['ok' => $t->priceCents <= $c->maxPriceCents, 'text' => money($t->priceCents).' (budget '.money($c->maxPriceCents).')'];
+            $checks[] = ['ok' => $t->priceCents <= $c->maxPriceCents, 'text' => __(':value (budget :target)', ['value' => money($t->priceCents), 'target' => money($c->maxPriceCents)])];
         }
         if ($c->preferredProteins) {
-            $checks[] = ['ok' => $this->matchesProtein($meal, $c), 'text' => 'Contains '.implode(' or ', $c->preferredProteins)];
+            $checks[] = ['ok' => $this->matchesProtein($meal, $c), 'text' => __('Contains :items', ['items' => implode(' / ', array_map(fn ($x) => mb_strtolower(__(ucfirst($x))), $c->preferredProteins))])];
         }
 
         return [
             'meal_id' => $meal->id,
-            'name' => $meal->name,
-            'description' => $meal->description,
+            'score' => round($r['score'], 2),
+            'name' => $meal->localized('name'),
+            'description' => $meal->localized('description'),
             'image_url' => $meal->imageUrl(),
             'tuned' => $r['tuned'],
             'ingredients' => collect($t->lines)->map(fn ($l) => [
-                'ingredient_id' => $l->ingredientId, 'name' => $l->name, 'amount' => $l->amount, 'unit' => $l->unit,
+                'ingredient_id' => $l->ingredientId, 'name' => $meal->ingredients->firstWhere('id', $l->ingredientId)?->localized('name') ?? $l->name,
+                'amount' => $l->amount, 'unit' => $l->unit,
+                'calories' => $l->calories, 'protein' => $l->protein, 'carbs' => $l->carbs, 'fat' => $l->fat,
             ])->values()->all(),
             'totals' => ['price_cents' => $t->priceCents, 'calories' => $t->calories, 'protein' => $t->protein, 'carbs' => $t->carbs, 'fat' => $t->fat, 'weight_g' => $t->weightG],
             'checks' => $checks,

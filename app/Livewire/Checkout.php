@@ -63,7 +63,7 @@ class Checkout extends Component
             'phone' => ['required', 'string', 'regex:/^\+?[0-9 ]{9,15}$/'],
             'email' => 'nullable|email|max:150',
             'address' => 'required|string|max:255',
-            'lat' => 'required|numeric|between:-90,90',
+            'lat' => ['required', 'numeric', 'between:-90,90', new \App\Rules\InDeliveryZone($this->lng)],
             'lng' => 'required|numeric|between:-180,180',
             'instructions' => 'nullable|string|max:500',
             'when' => 'in:asap,scheduled',
@@ -75,10 +75,10 @@ class Checkout extends Component
     protected function messages(): array
     {
         return [
-            'lat.required' => 'Place the pin on the map so the driver finds you.',
-            'phone.regex' => 'Enter a valid phone number.',
-            'deliveryAt.after' => 'Choose a time at least 45 minutes from now.',
-            'deliveryAt.before' => 'You can schedule up to 7 days ahead.',
+            'lat.required' => __('Place the pin on the map so the driver finds you.'),
+            'phone.regex' => __('Enter a valid phone number.'),
+            'deliveryAt.after' => __('Choose a time at least 45 minutes from now.'),
+            'deliveryAt.before' => __('You can schedule up to 7 days ahead.'),
         ];
     }
 
@@ -123,6 +123,6 @@ class Checkout extends Component
     public function render()
     {
         $cart = app(Cart::class);
-        return view('livewire.checkout', ['summary' => $cart->summary(), 'center' => config('foodtech.delivery.map_center'), 'open' => (bool) Setting::get('accepting_orders', true)]);
+        return view('livewire.checkout', ['summary' => $cart->summary(), 'center' => config('foodtech.delivery.map_center'), 'zone' => \App\Support\DeliveryZone::forMap(), 'open' => (bool) Setting::get('accepting_orders', true)]);
     }
 }

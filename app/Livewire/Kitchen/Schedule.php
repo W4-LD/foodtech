@@ -32,12 +32,12 @@ class Schedule extends Component
     {
         $d = Carbon::parse($this->date);
         if ($d->lt(today()) || $d->gt(today()->addDay())) {
-            $this->dispatch('toast', type: 'error', message: 'Orders can be generated for today or tomorrow.');
+            $this->dispatch('toast', type: 'error', message: __('Orders can be generated for today or tomorrow.'));
 
             return;
         }
         $r = $subs->generateOrders($d);
-        $this->dispatch('toast', type: $r['failed'] ? 'error' : 'success', message: "{$r['created']} order(s) sent to the board.".($r['failed'] ? ' '.count($r['failed']).' failed: '.implode(' ', $r['failed']) : ''));
+        $this->dispatch('toast', type: $r['failed'] ? 'error' : 'success', message: __(':n order(s) sent to the board.', ['n' => $r['created']]).($r['failed'] ? ' '.__(':n failed:', ['n' => count($r['failed'])]).' '.implode(' ', $r['failed']) : ''));
     }
 
     public function render()

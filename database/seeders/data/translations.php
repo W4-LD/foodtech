@@ -1,0 +1,131 @@
+<?php
+
+// French and Arabic texts for the seeded catalogue, keyed by the English name.
+return [
+    'ingredients' => [
+        'Grilled chicken breast' => ['fr' => 'Blanc de poulet grillé', 'ar' => 'صدر دجاج مشوي'],
+        'Lean beef kofta' => ['fr' => 'Kefta de bœuf maigre', 'ar' => 'كفتة لحم بقر قليل الدهن'],
+        'Salmon fillet' => ['fr' => 'Pavé de saumon', 'ar' => 'فيليه سلمون'],
+        'Seared tuna steak' => ['fr' => 'Steak de thon snacké', 'ar' => 'شريحة تونة مشوية'],
+        'Turkey breast' => ['fr' => 'Blanc de dinde', 'ar' => 'صدر ديك رومي'],
+        'Garlic shrimp' => ['fr' => 'Crevettes à l’ail', 'ar' => 'قمرون بالثوم'],
+        'Whole egg' => ['fr' => 'Œuf entier', 'ar' => 'بيضة كاملة'],
+        'Egg whites' => ['fr' => 'Blancs d’œufs', 'ar' => 'بياض البيض'],
+        'Firm tofu' => ['fr' => 'Tofu ferme', 'ar' => 'توفو صلب'],
+        'Basmati rice' => ['fr' => 'Riz basmati', 'ar' => 'أرز بسمتي'],
+        'Brown rice' => ['fr' => 'Riz complet', 'ar' => 'أرز بني'],
+        'Quinoa' => ['fr' => 'Quinoa', 'ar' => 'كينوا'],
+        'Roasted sweet potato' => ['fr' => 'Patate douce rôtie', 'ar' => 'بطاطا حلوة مشوية'],
+        'Whole-wheat pasta' => ['fr' => 'Pâtes complètes', 'ar' => 'معكرونة القمح الكامل'],
+        'Roasted baby potatoes' => ['fr' => 'Pommes grenailles rôties', 'ar' => 'بطاطس صغيرة مشوية'],
+        'Whole-wheat couscous' => ['fr' => 'Couscous complet', 'ar' => 'كسكس القمح الكامل'],
+        'Lentils' => ['fr' => 'Lentilles', 'ar' => 'عدس'],
+        'Chickpeas' => ['fr' => 'Pois chiches', 'ar' => 'حمص حب'],
+        'Steamed broccoli' => ['fr' => 'Brocoli vapeur', 'ar' => 'بروكلي على البخار'],
+        'Baby spinach' => ['fr' => 'Pousses d’épinards', 'ar' => 'سبانخ صغيرة'],
+        'Mixed greens' => ['fr' => 'Mesclun', 'ar' => 'خضار ورقية مشكلة'],
+        'Cherry tomatoes' => ['fr' => 'Tomates cerises', 'ar' => 'طماطم كرزية'],
+        'Cucumber' => ['fr' => 'Concombre', 'ar' => 'خيار'],
+        'Grilled zucchini' => ['fr' => 'Courgette grillée', 'ar' => 'كوسة مشوية'],
+        'Roasted bell peppers' => ['fr' => 'Poivrons rôtis', 'ar' => 'فلفل حلو مشوي'],
+        'Green beans' => ['fr' => 'Haricots verts', 'ar' => 'لوبيا خضراء'],
+        'Shredded carrots' => ['fr' => 'Carottes râpées', 'ar' => 'جزر مبشور'],
+        'Red onion' => ['fr' => 'Oignon rouge', 'ar' => 'بصل أحمر'],
+        'Avocado' => ['fr' => 'Avocat', 'ar' => 'أفوكادو'],
+        'Feta cheese' => ['fr' => 'Feta', 'ar' => 'جبن الفيتا'],
+        'Almonds' => ['fr' => 'Amandes', 'ar' => 'لوز'],
+        'Pumpkin seeds' => ['fr' => 'Graines de courge', 'ar' => 'بذور اليقطين'],
+        'Extra-virgin olive oil' => ['fr' => 'Huile d’olive vierge extra', 'ar' => 'زيت زيتون بكر ممتاز'],
+        'Hummus' => ['fr' => 'Houmous', 'ar' => 'حمص مهروس'],
+        'Greek yogurt sauce' => ['fr' => 'Sauce au yaourt grec', 'ar' => 'صلصة الزبادي اليوناني'],
+        'Chermoula' => ['fr' => 'Chermoula', 'ar' => 'شرمولة'],
+    ],
+    'ingredient_categories' => [
+        'Carbs' => ['fr' => 'Féculents', 'ar' => 'النشويات'],
+        'Healthy fats & toppings' => ['fr' => 'Bonnes graisses et toppings', 'ar' => 'دهون صحية وإضافات'],
+        'Proteins' => ['fr' => 'Protéines', 'ar' => 'البروتينات'],
+        'Sauces' => ['fr' => 'Sauces', 'ar' => 'الصلصات'],
+        'Vegetables' => ['fr' => 'Légumes', 'ar' => 'الخضروات'],
+    ],
+    'meal_categories' => [
+        'Bowls' => ['fr' => 'Bowls', 'ar' => 'أطباق البول'],
+        'Plates' => ['fr' => 'Assiettes', 'ar' => 'الأطباق'],
+        'Salads' => ['fr' => 'Salades', 'ar' => 'السلطات'],
+    ],
+    'meals' => [
+        'Classic Chicken & Rice Bowl' => [
+            'fr' => ['name' => 'Bowl classique poulet & riz', 'description' => 'Poulet grillé, riz basmati et brocoli vapeur avec un filet d’huile d’olive. Le classique équilibré du quotidien.'],
+            'ar' => ['name' => 'بول الدجاج والأرز الكلاسيكي', 'description' => 'دجاج مشوي وأرز بسمتي وبروكلي على البخار مع قليل من زيت الزيتون. الطبق المتوازن لكل يوم.'],
+        ],
+        'Salmon Quinoa Power Bowl' => [
+            'fr' => ['name' => 'Power bowl saumon & quinoa', 'description' => 'Saumon rôti sur quinoa avec épinards, avocat et tomates cerises. Riche en oméga-3.'],
+            'ar' => ['name' => 'بول السلمون والكينوا', 'description' => 'سلمون مشوي على الكينوا مع السبانخ والأفوكادو والطماطم الكرزية. غني بأوميغا 3.'],
+        ],
+        'Lean Beef Kofta Plate' => [
+            'fr' => ['name' => 'Assiette kefta de bœuf maigre', 'description' => 'Kefta de bœuf épicée, couscous complet, salade tomate-concombre et sauce au yaourt.'],
+            'ar' => ['name' => 'طبق كفتة اللحم قليلة الدهن', 'description' => 'كفتة لحم بقر متبلة مع كسكس القمح الكامل وسلطة الطماطم والخيار وصلصة الزبادي.'],
+        ],
+        'Tuna & Sweet Potato Plate' => [
+            'fr' => ['name' => 'Assiette thon & patate douce', 'description' => 'Thon snacké, patate douce rôtie et haricots verts.'],
+            'ar' => ['name' => 'طبق التونة والبطاطا الحلوة', 'description' => 'تونة مشوية مع بطاطا حلوة مشوية ولوبيا خضراء.'],
+        ],
+        'Turkey Pesto-free Pasta' => [
+            'fr' => ['name' => 'Pâtes à la dinde sans pesto', 'description' => 'Dinde rôtie, penne complètes, courgette grillée et poivrons rôtis.'],
+            'ar' => ['name' => 'معكرونة الديك الرومي بدون بيستو', 'description' => 'ديك رومي مشوي ومعكرونة بيني من القمح الكامل وكوسة وفلفل مشوي.'],
+        ],
+        'Mediterranean Shrimp Bowl' => [
+            'fr' => ['name' => 'Bowl méditerranéen aux crevettes', 'description' => 'Crevettes à l’ail sur riz complet avec concombre, tomates, oignon rouge et feta.'],
+            'ar' => ['name' => 'بول القمرون المتوسطي', 'description' => 'قمرون بالثوم على أرز بني مع الخيار والطماطم والبصل الأحمر والفيتا.'],
+        ],
+        'Keto Chicken Avocado Salad' => [
+            'fr' => ['name' => 'Salade céto poulet & avocat', 'description' => 'Poulet grillé, avocat, mesclun, tomates et amandes grillées. Pauvre en glucides.'],
+            'ar' => ['name' => 'سلطة كيتو بالدجاج والأفوكادو', 'description' => 'دجاج مشوي وأفوكادو وخضار ورقية وطماطم ولوز محمص. قليلة النشويات.'],
+        ],
+        'Protein Breakfast Plate' => [
+            'fr' => ['name' => 'Assiette petit-déjeuner protéinée', 'description' => 'Œufs et blancs d’œufs avec épinards, pommes grenailles rôties et avocat.'],
+            'ar' => ['name' => 'طبق الفطور البروتيني', 'description' => 'بيض وبياض بيض مع السبانخ والبطاطس الصغيرة المشوية والأفوكادو.'],
+        ],
+        'Tofu Buddha Bowl' => [
+            'fr' => ['name' => 'Buddha bowl au tofu', 'description' => 'Tofu snacké, quinoa, pois chiches, carottes et épinards avec houmous. Végétarien.'],
+            'ar' => ['name' => 'بول بوذا بالتوفو', 'description' => 'توفو مشوي وكينوا وحمص وجزر وسبانخ مع الحمص المهروس. نباتي.'],
+        ],
+        'Lentil & Roasted Veggie Plate' => [
+            'fr' => ['name' => 'Assiette lentilles & légumes rôtis', 'description' => 'Lentilles vertes, riz complet, courgette, poivrons et sauce au yaourt. Végétarien.'],
+            'ar' => ['name' => 'طبق العدس والخضار المشوية', 'description' => 'عدس أخضر مع أرز بني وكوسة وفلفل وصلصة الزبادي. نباتي.'],
+        ],
+        'Athlete Bulk Plate' => [
+            'fr' => ['name' => 'Assiette prise de masse athlète', 'description' => 'Grande portion de poulet et riz avec brocoli et amandes pour les jours d’entraînement intense.'],
+            'ar' => ['name' => 'طبق الرياضي لزيادة الكتلة', 'description' => 'حصة كبيرة من الدجاج والأرز مع البروكلي واللوز لأيام التدريب المكثف.'],
+        ],
+        'Low-carb Salmon & Greens' => [
+            'fr' => ['name' => 'Saumon & légumes verts low-carb', 'description' => 'Saumon, haricots verts, brocoli et mesclun, relevés de chermoula.'],
+            'ar' => ['name' => 'سلمون وخضار قليل النشويات', 'description' => 'سلمون مع اللوبيا الخضراء والبروكلي والخضار الورقية مع الشرمولة.'],
+        ],
+    ],
+    'packages' => [
+        "Chef's Daily Choice" => [
+            'fr' => ['name' => 'Le choix du chef', 'tagline' => 'Trois plats imaginés par le chef chaque jour — choisissez-en un.', 'description' => 'La façon la plus simple de bien manger. Chaque jour nos chefs proposent trois repas équilibrés ; vous en choisissez un par livraison (sinon nous prenons le premier pour vous).', 'customization' => 'Choisissez 1 des 3 plats du jour. Recettes fixes.',
+                'features' => ['3 nouvelles options chaque jour', 'Macros équilibrées dans chaque assiette', 'Choix possible jusqu’à la veille', 'Sélection automatique si vous oubliez', 'Valeurs nutritionnelles complètes'],
+                'delivery_conditions' => 'Livraison gratuite à votre adresse enregistrée à Tanger. Déjeuner 12h00–14h00 ou dîner 19h00–21h00. Modifiez chaque repas jusqu’à minuit la veille. Utilisez les 30 repas en 45 jours.'],
+            'ar' => ['name' => 'اختيار الطاهي اليومي', 'tagline' => 'ثلاث وجبات من تصميم الطاهي كل يوم — اختر واحدة.', 'description' => 'أبسط طريقة لتأكل جيدًا. كل يوم يقترح طهاتنا ثلاث وجبات متوازنة؛ تختار واحدة لكل توصيل (أو نختار الأولى عنك).', 'customization' => 'اختر وجبة من 3 وجبات يومية. الوصفات ثابتة.',
+                'features' => ['3 خيارات جديدة كل يوم', 'قيم غذائية متوازنة في كل طبق', 'الاختيار ممكن حتى اليوم السابق', 'نختار تلقائيًا إن نسيت', 'قيم غذائية كاملة'],
+                'delivery_conditions' => 'توصيل مجاني إلى عنوانك المحفوظ في طنجة. الغداء 12:00–14:00 أو العشاء 19:00–21:00. غيّر أي وجبة حتى منتصف الليل قبل يوم توصيلها. استعمل الوجبات الثلاثين خلال 45 يومًا.'],
+        ],
+        'Customize Plan' => [
+            'fr' => ['name' => 'Formule personnalisée', 'tagline' => 'Vos jours, votre menu, vos portions.', 'description' => 'Choisissez vos jours de livraison et le déjeuner ou le dîner, prenez n’importe quel plat du menu pour chaque créneau, puis ajustez ingrédients et grammes.', 'customization' => 'N’importe quel plat du menu ; ingrédients et grammes ajustables dans des limites saines.',
+                'features' => ['Choisissez vos jours de livraison', 'Tous les plats du menu', 'Changez les ingrédients et ajustez les grammes', 'Enregistrez vos favoris et réutilisez-les', 'Modifiable jusqu’à la veille'],
+                'delivery_conditions' => 'Livraison gratuite à votre adresse enregistrée à Tanger. Déjeuner 12h00–14h00 ou dîner 19h00–21h00. Modifiez chaque repas jusqu’à minuit la veille. Utilisez les 30 repas en 45 jours.'],
+            'ar' => ['name' => 'الباقة المخصّصة', 'tagline' => 'أيامك، قائمتك، كمياتك.', 'description' => 'اختر أيام التوصيل والغداء أو العشاء، وأي وجبة من القائمة لكل خانة، ثم اضبط المكوّنات والغرامات.', 'customization' => 'أي وجبة من القائمة؛ المكوّنات والغرامات قابلة للتعديل ضمن حدود صحية.',
+                'features' => ['اختر أيام التوصيل', 'أي وجبة من القائمة الكاملة', 'بدّل المكوّنات واضبط الغرامات', 'احفظ مفضلاتك وأعد استعمالها', 'التعديل ممكن حتى اليوم السابق'],
+                'delivery_conditions' => 'توصيل مجاني إلى عنوانك المحفوظ في طنجة. الغداء 12:00–14:00 أو العشاء 19:00–21:00. غيّر أي وجبة حتى منتصف الليل قبل يوم توصيلها. استعمل الوجبات الثلاثين خلال 45 يومًا.'],
+        ],
+        'Athlete Performance' => [
+            'fr' => ['name' => 'Performance Athlète', 'tagline' => 'Composez chaque assiette au gramme près.', 'description' => 'Un contrôle total au niveau des ingrédients pour vos objectifs sportifs. Composez chaque repas de zéro avec calories et macros en direct, comparées à vos objectifs.', 'customization' => 'Liberté totale : tous les ingrédients, toutes les quantités dans la plage de chaque ingrédient.',
+                'features' => ['Assiettes composées avec tous les ingrédients', 'Portions au gramme près', 'Calories, protéines, glucides et lipides en direct', 'Objectifs issus de vos besoins nutritionnels', 'Portions de protéines plus généreuses'],
+                'delivery_conditions' => 'Livraison gratuite à votre adresse enregistrée à Tanger. Déjeuner 12h00–14h00 ou dîner 19h00–21h00. Modifiez chaque repas jusqu’à minuit la veille. Utilisez les 30 repas en 45 jours.'],
+            'ar' => ['name' => 'أداء الرياضي', 'tagline' => 'رَكِّب كل طبق غرامًا بغرام.', 'description' => 'تحكم كامل على مستوى المكوّنات لأهدافك الرياضية. رَكِّب كل وجبة من الصفر مع السعرات والقيم الغذائية مباشرة ومقارنتها بأهدافك.', 'customization' => 'حرية كاملة: أي مكوّنات وأي كميات ضمن مجال كل مكوّن.',
+                'features' => ['أطباق من أي مكوّنات', 'كميات بالغرام', 'السعرات والبروتين والنشويات والدهون مباشرة', 'أهداف مبنية على احتياجاتك الغذائية', 'حصص بروتين أكبر مسموح بها'],
+                'delivery_conditions' => 'توصيل مجاني إلى عنوانك المحفوظ في طنجة. الغداء 12:00–14:00 أو العشاء 19:00–21:00. غيّر أي وجبة حتى منتصف الليل قبل يوم توصيلها. استعمل الوجبات الثلاثين خلال 45 يومًا.'],
+        ],
+    ],
+];

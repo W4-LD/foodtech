@@ -27,7 +27,7 @@ class PackageSeeder extends Seeder
             MealPackage::query()->updateOrCreate(['type' => $p['type']], $p + [
                 'meals_count' => 30,
                 'duration_days' => 45,
-                'delivery_conditions' => 'Free delivery to your saved address (Casablanca). Lunch 12:00–14:00 or dinner 19:00–21:00. Change any meal until midnight before its delivery day. Use all 30 meals within 45 days.',
+                'delivery_conditions' => 'Free delivery to your saved address in Tangier. Lunch 12:00–14:00 or dinner 19:00–21:00. Change any meal until midnight before its delivery day. Use all 30 meals within 45 days.',
                 'is_active' => true,
             ]);
         }

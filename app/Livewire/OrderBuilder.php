@@ -80,7 +80,7 @@ class OrderBuilder extends Component
             $this->mode = 'same';
         }
         if ($this->mode === 'different' && $this->count > Cart::MAX_ITEMS) {
-            $this->addError('count', 'You can customize up to '.Cart::MAX_ITEMS.' plates individually.');
+            $this->addError('count', __('You can customize up to :n plates individually.', ['n' => Cart::MAX_ITEMS]));
 
             return;
         }
@@ -144,7 +144,7 @@ class OrderBuilder extends Component
             if ($this->edit) {
                 $cart->update($this->edit, ['ingredients' => $recipe, 'notes' => $this->notes, 'name' => $this->name, 'quantity' => $this->count]);
                 $this->dispatch('cart-updated');
-                session()->flash('success', 'Plate updated.');
+                session()->flash('success', __('Plate updated.'));
 
                 return $this->redirectRoute('cart', navigate: false);
             }
@@ -160,7 +160,7 @@ class OrderBuilder extends Component
                 $this->current++;
                 $this->notes = '';
                 $this->step = 'pick';
-                $this->dispatch('toast', message: 'Plate '.($this->current - 1).' saved. Now plate '.$this->current.'.');
+                $this->dispatch('toast', message: __('Plate :done saved. Now plate :next.', ['done' => $this->current - 1, 'next' => $this->current]));
 
                 return null;
             }
@@ -185,13 +185,13 @@ class OrderBuilder extends Component
             return;
         }
         SavedMeal::query()->create(['user_id' => auth()->id(), 'meal_id' => $this->mealId, 'name' => $this->name ?: 'My plate', 'ingredients' => $this->recipe()]);
-        $this->dispatch('toast', message: 'Saved to your meals.');
+        $this->dispatch('toast', message: __('Saved to your meals.'));
     }
 
     private function finish(int $plates)
     {
         $this->dispatch('cart-updated');
-        session()->flash('success', $plates === 1 ? 'Plate added to your order.' : "{$plates} plates added to your order.");
+        session()->flash('success', $plates === 1 ? __('Plate added to your order.') : __(':n plates added to your order.', ['n' => $plates]));
 
         return $this->redirectRoute('cart');
     }

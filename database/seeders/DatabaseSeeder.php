@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([RoleSeeder::class, CatalogSeeder::class, PackageSeeder::class]);
+        $this->call([RoleSeeder::class, CatalogSeeder::class, PackageSeeder::class, TranslationSeeder::class]);
 
         foreach (config('foodtech.defaults') as $key => $value) {
             Setting::put($key, $value);
@@ -39,7 +39,7 @@ class DatabaseSeeder extends Seeder
             }
             if ($role === RoleName::Customer) {
                 $user->customer()->updateOrCreate([], [
-                    'default_address' => '25 Boulevard Anfa, Casablanca', 'default_lat' => 33.5899, 'default_lng' => -7.6327,
+                    'default_address' => '12 Boulevard Mohammed V, Tanger', 'default_lat' => 35.7712, 'default_lng' => -5.8060,
                     'calorie_goal' => 2200, 'protein_goal' => 160, 'carbs_goal' => 220, 'fat_goal' => 70,
                     'preferred_proteins' => ['chicken', 'fish'],
                 ]);

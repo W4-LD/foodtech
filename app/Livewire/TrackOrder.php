@@ -76,7 +76,7 @@ class TrackOrder extends Component
             $statuses->transition($order, OrderStatus::Cancelled, $actor, 'Cancelled by the customer', 'customer');
             $this->status = OrderStatus::Cancelled->value;
             $this->confirmCancel = false;
-            $this->dispatch('toast', message: 'Your order has been cancelled.');
+            $this->dispatch('toast', message: __('Your order has been cancelled.'));
         } catch (BusinessRuleException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         }
@@ -84,7 +84,12 @@ class TrackOrder extends Component
 
     public function render()
     {
-        $order = Order::query()->with(['items.ingredients', 'history', 'assignment.driver.user', 'assignment.latestLocation'])->findOrFail($this->orderId);
+        $order = Order::query()->with(['items.ingredients', 'items.meal', 'history', 'assignment.driver.user', 'assignment.latestLocation'])->findOrFail($this->orderId);
+        if ($this->status !== '' && $this->status !== $order->status->value) {
+            // Live (WebSocket or polling) status change: show a toast, also for guests.
+            $this->dispatch('toast', type: $order->status === OrderStatus::Cancelled ? 'error' : 'success',
+                message: __('Order :code: :status', ['code' => $order->code, 'status' => __($order->status->label())]));
+        }
         $this->status = $order->status->value;
         $live = TrackingController::payload($order, app(DeliveryService::class));
         $pollUrl = match ($this->access) {
@@ -98,6 +103,7 @@ class TrackOrder extends Component
             'live' => $live,
             'pollUrl' => $pollUrl,
             'flow' => OrderStatus::flow(),
+            'courier' => TrackingController::courier($order),
         ]);
     }
 }

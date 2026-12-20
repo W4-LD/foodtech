@@ -10,8 +10,7 @@ use App\Models\OrderStatusHistory;
 use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\User;
-use App\Notifications\LowStockAlert;
-use App\Notifications\OrderStatusChanged as OrderStatusChangedNotification;
+use App\Services\Notify;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -35,10 +34,14 @@ class OrderService
     public function place(array $plates, array $customer, ?User $user = null, array $options = []): array
     {
         if (! Setting::get('accepting_orders', true)) {
-            throw new BusinessRuleException('The kitchen is not accepting orders right now.');
+            throw new BusinessRuleException(__('The kitchen is not accepting orders right now.'));
         }
         if ($plates === []) {
-            throw new BusinessRuleException('Your order is empty.');
+            throw new BusinessRuleException(__('Your order is empty.'));
+        }
+        // Delivery zone: Tangier only (also checked on the map and at checkout).
+        if (! \App\Support\DeliveryZone::contains($customer['delivery_lat'] ?? null, $customer['delivery_lng'] ?? null)) {
+            throw new BusinessRuleException(\App\Support\DeliveryZone::errorMessage());
         }
 
         $type = $options['type'] ?? 'single';
@@ -152,9 +155,18 @@ class OrderService
 
         $order->load('items.ingredients');
         broadcast_safely(new OrderPlaced($order));
-        $order->user?->notify(new OrderStatusChangedNotification($order));
-        if ($crossed) {
-            LowStockAlert::sendFor($crossed);
+        $p = ['code' => $order->code, 'total_cents' => $order->total_cents, 'plates' => $order->plateCount(), 'customer' => $order->customer_name];
+        Notify::user($order->user, 'order_placed', $p, route('account.orders.show', $order), 'success');
+        if ($order->type !== 'subscription') {   // plan meals are announced in one summary by the daily job
+            Notify::admins('order_new', $p, route('admin.orders.show', $order));
+            Notify::roles([\App\Enums\RoleName::Chef], 'order_new', $p, route('kitchen.board'));
+        }
+        foreach ($crossed as $ingredientId) {
+            $ing = \App\Models\Ingredient::query()->with('stock')->find($ingredientId);
+            if ($ing) {
+                Notify::roles([\App\Enums\RoleName::Admin, \App\Enums\RoleName::Chef], 'low_stock',
+                    ['ingredient_id' => $ing->id, 'ingredient' => $ing->name, 'qty' => grams(round((float) $ing->stock?->quantity, 1), $ing->unit)], route('kitchen.stock'), 'warning');
+            }
         }
 
         return [$order, $token];

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTranslations;
 use App\Services\Nutrition\NutritionCalculator;
 use App\Services\Nutrition\PlateTotals;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +13,9 @@ use Illuminate\Support\Facades\Storage;
 
 class Meal extends Model
 {
-    protected $fillable = [
+    use HasTranslations;
+
+    protected $fillable = ['translations',
         'meal_category_id', 'name', 'slug', 'description', 'image_path', 'price_adjustment_cents',
         'is_active', 'is_featured', 'in_standard_plan', 'sort_order',
     ];

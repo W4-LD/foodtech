@@ -10,7 +10,7 @@ use App\Models\Driver;
 use App\Models\DriverLocation;
 use App\Models\Order;
 use App\Models\User;
-use App\Notifications\DeliveryAssigned;
+use App\Services\Notify;
 use App\Services\Ordering\OrderStatusService;
 use Illuminate\Support\Facades\DB;
 
@@ -26,13 +26,15 @@ class DeliveryService
     public function assign(Order $order, Driver $driver, User $admin): DeliveryAssignment
     {
         if (! in_array($order->status, [OrderStatus::Ready, OrderStatus::AssignedToDriver], true)) {
-            throw new BusinessRuleException('Only orders that are ready can be assigned to a driver.');
+            throw new BusinessRuleException(__('Only orders that are ready can be assigned to a driver.'));
         }
         if (! $driver->user?->is_active) {
-            throw new BusinessRuleException('This driver account is disabled.');
+            throw new BusinessRuleException(__('This driver account is disabled.'));
         }
 
-        return DB::transaction(function () use ($order, $driver, $admin) {
+        $previous = $order->assignment?->driver;
+
+        $assignment = DB::transaction(function () use ($order, $driver, $admin) {
             $assignment = DeliveryAssignment::query()->updateOrCreate(
                 ['order_id' => $order->id],
                 ['driver_id' => $driver->id, 'assigned_by' => $admin->id, 'status' => 'assigned',
@@ -41,19 +43,30 @@ class DeliveryService
             if ($order->status === OrderStatus::Ready) {
                 $this->status->transition($order, OrderStatus::AssignedToDriver, $admin, "Assigned to {$driver->user->name}", 'admin');
             }
-            $driver->user->notify(new DeliveryAssigned($order));
 
             return $assignment->fresh(['order', 'driver.user']);
         });
+
+        $p = ['code' => $order->code, 'driver' => $driver->user->name, 'address' => $order->delivery_address];
+        Notify::user($driver->user, 'delivery_assigned', $p, route('driver.delivery', $assignment), 'warning');
+        Notify::user($order->user, 'courier_assigned', $p, route('account.orders.show', $order));
+        if ($previous && $previous->id !== $driver->id) {
+            Notify::user($previous->user, 'delivery_unassigned', $p, route('driver.home'));
+        }
+
+        return $assignment;
     }
 
     public function accept(DeliveryAssignment $a, User $driverUser): DeliveryAssignment
     {
         $this->ensureOwner($a, $driverUser);
         if ($a->status !== 'assigned') {
-            throw new BusinessRuleException('This delivery was already acknowledged.');
+            throw new BusinessRuleException(__('This delivery was already acknowledged.'));
         }
         $a->update(['status' => 'accepted', 'accepted_at' => now()]);
+        $p = ['code' => $a->order->code, 'driver' => $driverUser->name];
+        Notify::admins('delivery_acknowledged', $p, route('admin.orders.show', $a->order));
+        Notify::user($a->order->user, 'courier_acknowledged', $p, route('account.orders.show', $a->order));
 
         return $a;
     }
@@ -63,7 +76,7 @@ class DeliveryService
     {
         $this->ensureOwner($a, $driverUser);
         if (! in_array($a->status, ['assigned', 'accepted'], true)) {
-            throw new BusinessRuleException('This delivery has already started or ended.');
+            throw new BusinessRuleException(__('This delivery has already started or ended.'));
         }
         $this->status->transition($a->order, OrderStatus::OutForDelivery, $driverUser, null, 'driver');
         $a->update(['status' => 'started', 'started_at' => now(), 'accepted_at' => $a->accepted_at ?? now()]);
@@ -75,7 +88,7 @@ class DeliveryService
     {
         $this->ensureOwner($a, $driverUser);
         if ($a->status !== 'started') {
-            throw new BusinessRuleException('Start the delivery before marking it delivered.');
+            throw new BusinessRuleException(__('Start the delivery before marking it delivered.'));
         }
         $this->status->transition($a->order, OrderStatus::Delivered, $driverUser, null, 'driver');
 
@@ -87,9 +100,8 @@ class DeliveryService
         $this->ensureOwner($a, $driverUser);
         $a->update(['problem_report' => mb_substr($problem, 0, 1000), 'problem_reported_at' => now()]);
         $a->order->history()->create(['to_status' => $a->order->status, 'from_status' => $a->order->status, 'user_id' => $driverUser->id, 'note' => 'Driver reported: '.mb_substr($problem, 0, 250)]);
-        $admins = User::query()->whereHas('role', fn ($q) => $q->where('name', 'admin'))->where('is_active', true)->get();
-        \Illuminate\Support\Facades\Notification::send($admins, new \App\Notifications\StaffAlert(
-            "Delivery problem on {$a->order->code}", $driverUser->name.': '.mb_substr($problem, 0, 250), route('admin.orders.show', $a->order)));
+        Notify::admins('delivery_problem', ['code' => $a->order->code, 'driver' => $driverUser->name, 'problem' => mb_substr($problem, 0, 250)],
+            route('admin.orders.show', $a->order), 'danger');
 
         return $a;
     }
@@ -104,10 +116,10 @@ class DeliveryService
     {
         $this->ensureOwner($a, $driverUser);
         if (! $a->isSharingLocation() || $a->order->status !== OrderStatus::OutForDelivery) {
-            throw new BusinessRuleException('Location sharing is only active during a started delivery.');
+            throw new BusinessRuleException(__('Location sharing is only active during a started delivery.'));
         }
         if (! Geo::validCoordinates($lat, $lng)) {
-            throw new BusinessRuleException('Invalid coordinates.');
+            throw new BusinessRuleException(__('Invalid coordinates.'));
         }
 
         $loc = DriverLocation::create([
@@ -136,7 +148,7 @@ class DeliveryService
     private function ensureOwner(DeliveryAssignment $a, User $driverUser): void
     {
         if (! $driverUser->driver || $a->driver_id !== $driverUser->driver->id) {
-            throw new BusinessRuleException('This delivery is not assigned to you.');
+            throw new BusinessRuleException(__('This delivery is not assigned to you.'));
         }
     }
 }

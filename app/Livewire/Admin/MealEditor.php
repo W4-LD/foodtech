@@ -16,9 +16,13 @@ use Livewire\WithFileUploads;
 #[Layout('components.layouts.staff')]
 class MealEditor extends Component
 {
+    use \App\Livewire\Concerns\EditsTranslations;
     use EditsPlate, WithFileUploads;
 
     public ?int $mealId = null;
+
+    /** French / Arabic name and description. */
+    public array $tr = [];
 
     public string $name = '';
 
@@ -45,6 +49,7 @@ class MealEditor extends Component
     public function mount($meal = null): void
     {
         $meal = $meal ? Meal::query()->with('ingredients')->findOrFail((int) $meal) : null;
+        $this->tr = $this->translationsOf($meal, ['name', 'description']);
         if ($meal) {
             $this->mealId = $meal->id;
             $this->fill([
@@ -69,6 +74,7 @@ class MealEditor extends Component
         $this->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique('meals', 'name')->ignore($this->mealId)],
             'description' => 'nullable|string|max:1000',
+            ...$this->translationRules('tr', ['name', 'description']),
             'categoryId' => 'nullable|exists:meal_categories,id',
             'newCategory' => 'nullable|string|max:60',
             'prepFee' => 'required|numeric|min:0|max:1000',
@@ -99,11 +105,13 @@ class MealEditor extends Component
                 'is_active' => $this->isActive, 'is_featured' => $this->isFeatured, 'in_standard_plan' => $this->inStandardPlan,
                 'sort_order' => $this->sortOrder, 'image_path' => $path,
             ]);
+            $this->applyTranslations($meal, $this->tr);
+            $meal->save();
             $meal->ingredients()->sync(collect($this->recipe())->mapWithKeys(fn ($l) => [$l['ingredient_id'] => ['amount' => $l['amount']]])->all());
 
             return $meal;
         });
-        session()->flash('success', "{$meal->name} saved.");
+        session()->flash('success', __(':name saved.', ['name' => $meal->localized('name')]));
 
         return $this->redirectRoute('admin.meals');
     }
@@ -114,7 +122,7 @@ class MealEditor extends Component
         // Orders keep their own snapshot, so removing the meal never changes history.
         $meal->update(['is_active' => false]);
         $meal->delete();
-        session()->flash('success', 'Meal deleted.');
+        session()->flash('success', __('Meal deleted.'));
 
         return $this->redirectRoute('admin.meals');
     }
@@ -122,6 +130,6 @@ class MealEditor extends Component
     public function render()
     {
         return view('livewire.admin.meal-editor', ['categories' => MealCategory::query()->orderBy('sort_order')->get()])
-            ->title($this->mealId ? 'Edit meal' : 'New meal');
+            ->title($this->mealId ? __('Edit meal') : __('New meal'));
     }
 }

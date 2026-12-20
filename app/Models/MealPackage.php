@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTranslations;
 use App\Enums\PackageType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MealPackage extends Model
 {
-    protected $fillable = [
+    use HasTranslations;
+
+    protected $fillable = ['translations',
         'type', 'name', 'tagline', 'description', 'meals_count', 'price_cents', 'duration_days',
         'features', 'customization', 'delivery_conditions', 'is_active', 'sort_order',
     ];

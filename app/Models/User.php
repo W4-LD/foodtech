@@ -14,7 +14,7 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'email', 'phone', 'password', 'role_id', 'is_active'];
+    protected $fillable = ['name', 'email', 'phone', 'locale', 'password', 'role_id', 'is_active'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -91,5 +91,11 @@ class User extends Authenticatable
     public function homeRoute(): string
     {
         return $this->roleName()?->homeRoute() ?? 'home';
+    }
+
+    /** Language used for this user's notifications and e-mails. */
+    public function preferredLocale(): string
+    {
+        return in_array($this->locale, array_keys(config('foodtech.locales')), true) ? $this->locale : config('app.locale', 'en');
     }
 }

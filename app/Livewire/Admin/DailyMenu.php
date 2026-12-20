@@ -53,7 +53,7 @@ class DailyMenu extends Component
         foreach ($this->grid as $date => $positions) {
             $ids = array_filter($positions);
             if (count($ids) !== count(array_unique($ids))) {
-                $this->addError("grid.$date", 'The same meal is used twice on '.Carbon::parse($date)->format('j M').'.');
+                $this->addError("grid.$date", __('The same meal is used twice on :date.', ['date' => Carbon::parse($date)->translatedFormat('j M')]));
 
                 return;
             }
@@ -67,7 +67,7 @@ class DailyMenu extends Component
                 }
             }
         }
-        $this->dispatch('toast', message: 'Daily menu saved.');
+        $this->dispatch('toast', message: __('Daily menu saved.'));
     }
 
     public function render()

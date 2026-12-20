@@ -60,4 +60,13 @@ class SubscriptionMeal extends Model
     {
         return $this->ingredientLines->map(fn ($l) => ['ingredient_id' => $l->ingredient_id, 'amount' => (float) $l->amount])->all();
     }
+
+    public function displayName(): ?string
+    {
+        if ($this->name === null) {
+            return null;
+        }
+
+        return $this->meal_id && $this->meal && $this->meal->name === $this->name ? (string) $this->meal->localized('name') : $this->name;
+    }
 }

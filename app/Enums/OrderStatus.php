@@ -18,7 +18,7 @@ enum OrderStatus: string
 
     public function label(): string
     {
-        return match ($this) {
+        return __(match ($this) {
             self::Pending => 'Pending',
             self::Confirmed => 'Confirmed',
             self::Preparing => 'Preparing',
@@ -27,12 +27,12 @@ enum OrderStatus: string
             self::OutForDelivery => 'Out for delivery',
             self::Delivered => 'Delivered',
             self::Cancelled => 'Cancelled',
-        };
+        });
     }
 
     public function customerMessage(): string
     {
-        return match ($this) {
+        return __(match ($this) {
             self::Pending => 'We received your order and sent it to the kitchen.',
             self::Confirmed => 'The chef accepted your order.',
             self::Preparing => 'Your meals are being prepared.',
@@ -41,7 +41,7 @@ enum OrderStatus: string
             self::OutForDelivery => 'Your driver is on the way. Follow them live on the map.',
             self::Delivered => 'Delivered. Enjoy your meal!',
             self::Cancelled => 'Your order was cancelled.',
-        };
+        });
     }
 
     /** Badge colors (Tailwind classes), always shown with the text label. */

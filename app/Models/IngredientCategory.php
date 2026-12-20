@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTranslations;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class IngredientCategory extends Model
 {
-    protected $fillable = ['name', 'slug', 'sort_order'];
+    use HasTranslations;
+
+    protected $fillable = ['translations', 'name', 'slug', 'sort_order'];
 
     public function ingredients(): HasMany
     {

@@ -74,7 +74,7 @@ class Subscribe extends Component
             'timeSlots' => 'required|array|min:1',
             'timeSlots.*' => 'in:lunch,dinner',
             'address' => 'required|string|max:255',
-            'lat' => 'required|numeric|between:-90,90',
+            'lat' => ['required', 'numeric', 'between:-90,90', new \App\Rules\InDeliveryZone($this->lng)],
             'lng' => 'required|numeric|between:-180,180',
             'phone' => ['required', 'regex:/^\+?[0-9 ]{9,15}$/'],
             'instructions' => 'nullable|string|max:500',
@@ -93,13 +93,13 @@ class Subscribe extends Component
 
             return null;
         }
-        session()->flash('success', 'Your plan is active! Now choose your meals.');
+        session()->flash('success', __('Your plan is active! Now choose your meals.'));
 
         return $this->redirectRoute('account.subscriptions.show', $sub);
     }
 
     public function render()
     {
-        return view('livewire.subscribe', ['center' => config('foodtech.delivery.map_center')]);
+        return view('livewire.subscribe', ['center' => config('foodtech.delivery.map_center'), 'zone' => \App\Support\DeliveryZone::forMap()]);
     }
 }

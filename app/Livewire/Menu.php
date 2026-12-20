@@ -28,7 +28,7 @@ class Menu extends Component
         try {
             $cart->add($meal->recipe(), 1, $meal->id, $meal->name);
             $this->dispatch('cart-updated');
-            $this->dispatch('toast', message: "{$meal->name} added to your order.");
+            $this->dispatch('toast', message: __(':name added to your order.', ['name' => $meal->localized('name')]));
         } catch (BusinessRuleException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         }

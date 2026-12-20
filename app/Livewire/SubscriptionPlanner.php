@@ -62,7 +62,7 @@ class SubscriptionPlanner extends Component
         $slot = $this->subscription->meals->firstWhere('id', $id);
         abort_unless($slot, 404);
         if (! $slot->isEditable()) {
-            $this->dispatch('toast', type: 'error', message: 'This meal can no longer be changed.');
+            $this->dispatch('toast', type: 'error', message: __('This meal can no longer be changed.'));
 
             return;
         }
@@ -94,7 +94,7 @@ class SubscriptionPlanner extends Component
     {
         $saved = SavedMeal::query()->where('user_id', $this->subscription->user_id)->findOrFail($id);
         if ($this->type() === PackageType::Customize && ! $saved->meal_id) {
-            $this->dispatch('toast', type: 'error', message: 'In the Customize plan each meal must start from a menu meal.');
+            $this->dispatch('toast', type: 'error', message: __('In the Customize plan each meal must start from a menu meal.'));
 
             return;
         }
@@ -122,7 +122,7 @@ class SubscriptionPlanner extends Component
         }
         $n = $subs->fillEmptyFrom($slot, auth()->user());
         unset($this->subscription);
-        $this->dispatch('toast', message: $n ? "Copied to {$n} empty meal(s)." : 'No empty meals to fill.');
+        $this->dispatch('toast', message: $n ? __('Copied to :n empty meal(s).', ['n' => $n]) : __('No empty meals to fill.'));
     }
 
     public function cancelSubscription(SubscriptionService $subs): void
@@ -131,7 +131,7 @@ class SubscriptionPlanner extends Component
         $subs->cancel($this->subscription, auth()->user());
         $this->confirmCancel = false;
         unset($this->subscription);
-        $this->dispatch('toast', message: 'Subscription cancelled. Upcoming meals were skipped.');
+        $this->dispatch('toast', message: __('Subscription cancelled. Upcoming meals were skipped.'));
     }
 
     private function saveSlot(?int $mealId, array $recipe, ?string $name): void
@@ -140,7 +140,7 @@ class SubscriptionPlanner extends Component
         try {
             app(SubscriptionService::class)->setSlot($this->slot, auth()->user(), $recipe, $mealId, $name);
             unset($this->subscription, $this->slot);
-            $this->dispatch('toast', message: 'Meal saved.');
+            $this->dispatch('toast', message: __('Meal saved.'));
             $this->showEditor = false;
         } catch (BusinessRuleException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
@@ -181,6 +181,6 @@ class SubscriptionPlanner extends Component
             'goals' => $sub->user->customer,
             'saved' => SavedMeal::query()->where('user_id', $sub->user_id)->latest()->take(8)->get(),
             'isAdmin' => $isAdmin,
-        ])->layout($isAdmin ? 'components.layouts.staff' : 'components.layouts.app', ['title' => $sub->package->name]);
+        ])->layout($isAdmin ? 'components.layouts.staff' : 'components.layouts.app', ['title' => $sub->package->localized('name')]);
     }
 }

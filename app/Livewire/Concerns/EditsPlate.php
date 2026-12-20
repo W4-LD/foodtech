@@ -41,13 +41,13 @@ trait EditsPlate
         }
         foreach ($this->lines as $l) {
             if ((int) $l['ingredient_id'] === $id) {
-                $this->dispatch('toast', message: "{$ing->name} is already on the plate.");
+                $this->dispatch('toast', message: __(':name is already on the plate.', ['name' => $ing->localized('name')]));
 
                 return;
             }
         }
         if (count($this->lines) >= PlateResolver::MAX_INGREDIENTS) {
-            $this->dispatch('toast', type: 'error', message: 'A plate can hold up to '.PlateResolver::MAX_INGREDIENTS.' ingredients.');
+            $this->dispatch('toast', type: 'error', message: __('A plate can hold up to :n ingredients.', ['n' => PlateResolver::MAX_INGREDIENTS]));
 
             return;
         }
@@ -90,7 +90,7 @@ trait EditsPlate
         $resolver = app(PlateResolver::class);
         $recipe = $this->recipe();
         if (! $recipe) {
-            return ['totals' => \App\Services\Nutrition\PlateTotals::empty(), 'error' => 'Add at least one ingredient.'];
+            return ['totals' => \App\Services\Nutrition\PlateTotals::empty(), 'error' => __('Add at least one ingredient.')];
         }
         try {
             return ['totals' => $resolver->resolve($recipe, $this->plateAdjustmentCents()), 'error' => null];

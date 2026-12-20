@@ -24,7 +24,7 @@ class Customers extends Component
     {
         $u = User::query()->whereHas('role', fn ($q) => $q->where('name', RoleName::Customer->value))->findOrFail($id);
         $u->update(['is_active' => ! $u->is_active]);
-        $this->dispatch('toast', message: $u->is_active ? 'Account enabled.' : 'Account disabled.');
+        $this->dispatch('toast', message: $u->is_active ? __('Account enabled.') : __('Account disabled.'));
     }
 
     public function render()

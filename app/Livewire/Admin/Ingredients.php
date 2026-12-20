@@ -19,7 +19,7 @@ use Livewire\WithFileUploads;
 #[Title('Ingredients & stock')]
 class Ingredients extends Component
 {
-    use WithFileUploads;
+    use \App\Livewire\Concerns\EditsTranslations, WithFileUploads;
 
     #[Url(as: 'q')]
     public string $search = '';
@@ -42,6 +42,7 @@ class Ingredients extends Component
             'description' => '', 'unit' => 'g', 'grams_per_piece' => null, 'price' => 0, 'calories' => 0, 'protein' => 0, 'carbs' => 0, 'fat' => 0,
             'default_amount' => 100, 'min_amount' => 50, 'max_amount' => 300, 'step' => 10, 'is_active' => true, 'sort_order' => 0,
             'stock' => 0, 'low_stock_threshold' => 0, 'image_path' => null,
+            'tr' => $this->translationsOf(null, ['name', 'description']),
         ];
     }
 
@@ -65,6 +66,7 @@ class Ingredients extends Component
             'default_amount' => (float) $i->default_amount, 'min_amount' => (float) $i->min_amount, 'max_amount' => (float) $i->max_amount, 'step' => (float) $i->step,
             'is_active' => $i->is_active, 'sort_order' => $i->sort_order, 'stock' => (float) ($i->stock?->quantity ?? 0),
             'low_stock_threshold' => (float) ($i->stock?->low_stock_threshold ?? 0), 'image_path' => $i->image_path,
+            'tr' => $this->translationsOf($i, ['name', 'description']),
         ];
         $this->image = null;
         $this->resetValidation();
@@ -94,10 +96,11 @@ class Ingredients extends Component
             'form.stock' => 'required|numeric|min:0',
             'form.low_stock_threshold' => 'required|numeric|min:0',
             'image' => 'nullable|image|max:4096',
+            ...$this->translationRules('form.tr', ['name', 'description']),
         ], [], ['form.name' => 'name', 'form.max_amount' => 'maximum', 'form.default_amount' => 'default amount', 'form.grams_per_piece' => 'grams per piece'])['form'];
 
         if ($f['unit'] === 'g' && $f['protein'] + $f['carbs'] + $f['fat'] > 100) {
-            $this->addError('form.protein', 'Protein + carbs + fat cannot exceed 100 g per 100 g.');
+            $this->addError('form.protein', __('Protein + carbs + fat cannot exceed 100 g per 100 g.'));
 
             return;
         }
@@ -122,13 +125,15 @@ class Ingredients extends Component
                 'default_amount' => $f['default_amount'], 'min_amount' => $f['min_amount'], 'max_amount' => $f['max_amount'], 'step' => $f['step'],
                 'is_active' => (bool) $f['is_active'], 'sort_order' => $f['sort_order'],
             ]);
+            $this->applyTranslations($ing, $this->form['tr'] ?? []);
+            $ing->save();
             $ing->stock()->updateOrCreate([], ['low_stock_threshold' => $f['low_stock_threshold']]);
             if ((float) $ing->fresh('stock')->stock->quantity !== (float) $f['stock']) {
                 $stock->setQuantity($ing->fresh('stock'), (float) $f['stock'], auth()->user());
             }
         });
         $this->showForm = false;
-        $this->dispatch('toast', message: 'Ingredient saved.');
+        $this->dispatch('toast', message: __('Ingredient saved.'));
     }
 
     public function toggle(int $id): void

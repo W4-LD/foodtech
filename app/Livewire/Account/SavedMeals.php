@@ -18,7 +18,7 @@ class SavedMeals extends Component
         try {
             $cart->add($s->ingredients, 1, $s->meal_id, $s->name);
             $this->dispatch('cart-updated');
-            $this->dispatch('toast', message: "{$s->name} added to your order.");
+            $this->dispatch('toast', message: __(':name added to your order.', ['name' => $s->name]));
         } catch (BusinessRuleException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         }
@@ -35,7 +35,7 @@ class SavedMeals extends Component
     public function delete(int $id): void
     {
         $this->find($id)->delete();
-        $this->dispatch('toast', message: 'Removed.');
+        $this->dispatch('toast', message: __('Removed.'));
     }
 
     private function find(int $id): SavedMeal

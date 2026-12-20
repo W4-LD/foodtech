@@ -3,6 +3,9 @@
 use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
 
+// Personal notifications (bell + toast) for every signed-in user.
+Broadcast::channel('App.Models.User.{id}', fn (User $user, int $id) => $user->id === $id);
+
 // Kitchen board: chefs and admins.
 Broadcast::channel('kitchen', fn (User $user) => $user->is_active && $user->hasRole('chef', 'admin'));
 

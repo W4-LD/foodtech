@@ -10,10 +10,10 @@ enum PackageType: string
 
     public function label(): string
     {
-        return match ($this) {
+        return __(match ($this) {
             self::Customize => 'Customize Your Meals',
             self::Standard => 'Standard Meal Plan',
             self::Athlete => 'Athlete Meal Plan',
-        };
+        });
     }
 }

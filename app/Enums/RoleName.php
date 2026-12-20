@@ -11,12 +11,12 @@ enum RoleName: string
 
     public function label(): string
     {
-        return match ($this) {
+        return __(match ($this) {
             self::Customer => 'Customer',
             self::Chef => 'Chef / Kitchen',
             self::Driver => 'Delivery driver',
             self::Admin => 'Administrator',
-        };
+        });
     }
 
     /** Where each role lands after signing in. */

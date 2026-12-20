@@ -55,7 +55,7 @@ class Drivers extends Component
         });
         $this->reset('name', 'email', 'phone', 'password', 'vehiclePlate');
         $this->showForm = false;
-        $this->dispatch('toast', message: 'Account created. Share the login details with them securely.');
+        $this->dispatch('toast', message: __('Account created. Share the login details with them securely.'));
     }
 
     public function toggleActive(int $id): void

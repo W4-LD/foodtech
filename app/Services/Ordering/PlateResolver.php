@@ -49,10 +49,10 @@ class PlateResolver
     {
         $recipe = $this->normalize($recipe);
         if ($strict && count($recipe) === 0) {
-            throw new BusinessRuleException('Add at least one ingredient to each plate.');
+            throw new BusinessRuleException(__('Add at least one ingredient to each plate.'));
         }
         if (count($recipe) > self::MAX_INGREDIENTS) {
-            throw new BusinessRuleException('A plate can contain at most '.self::MAX_INGREDIENTS.' ingredients.');
+            throw new BusinessRuleException(__('A plate can contain at most :n ingredients.', ['n' => self::MAX_INGREDIENTS]));
         }
 
         $ingredients ??= $this->loadIngredients($recipe);
@@ -60,15 +60,15 @@ class PlateResolver
         foreach ($recipe as $line) {
             $ing = $ingredients->get($line['ingredient_id']);
             if (! $ing) {
-                throw new BusinessRuleException('One of the ingredients no longer exists.');
+                throw new BusinessRuleException(__('One of the ingredients no longer exists.'));
             }
             if ($strict) {
                 if (! $ing->is_active) {
-                    throw new BusinessRuleException("{$ing->name} is not on the menu right now.");
+                    throw new BusinessRuleException(__(':name is not on the menu right now.', ['name' => $ing->localized('name')]));
                 }
                 if ($line['amount'] < $ing->min_amount || $line['amount'] > $ing->max_amount) {
                     $u = $ing->unitLabel();
-                    throw new BusinessRuleException("{$ing->name}: choose between {$this->fmt($ing->min_amount)} and {$this->fmt($ing->max_amount)} {$u}.");
+                    throw new BusinessRuleException(__(':name: choose between :min and :max :unit.', ['name' => $ing->localized('name'), 'min' => $this->fmt($ing->min_amount), 'max' => $this->fmt($ing->max_amount), 'unit' => __($u)]));
                 }
             }
             $lines[] = ['ingredient' => $ing, 'amount' => $line['amount']];

@@ -8,7 +8,7 @@
 @source '../../app/**/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Instrument Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
     --color-ink: #0f1a14;
     --color-brand-50: #eef6f1;
     --color-brand-100: #d5eadd;
@@ -34,7 +34,7 @@
 @utility btn-danger { @apply btn bg-rose-600 text-white hover:bg-rose-700; }
 @utility btn-sm { @apply px-3.5 py-1.5 text-xs; }
 @utility card { @apply rounded-3xl bg-white ring-1 ring-stone-200/80 shadow-[0_1px_2px_rgba(16,45,34,0.04)]; }
-@utility input { @apply block w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm ring-1 ring-stone-300 placeholder:text-stone-400 focus:ring-2 focus:ring-brand-500 focus:outline-none; }
+@utility input { @apply block w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm ring-1 ring-stone-300 placeholder:text-stone-400 focus:ring-2 focus:ring-brand-500 focus:outline-none; unicode-bidi: plaintext; }
 @utility label { @apply mb-1.5 block text-sm font-medium text-stone-700; }
 @utility error { @apply mt-1 text-xs font-medium text-rose-600; }
 @utility badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
@@ -44,7 +44,9 @@
 @utility range { @apply w-full accent-brand-700; }
 @utility table-base { @apply w-full text-left text-sm; & th { @apply px-4 py-3 text-xs font-semibold uppercase tracking-wide text-stone-500 bg-stone-50; } & td { @apply px-4 py-3 border-t border-stone-100 align-middle; } }
 
-.leaflet-container { font-family: inherit; border-radius: 1.25rem; }
+.leaflet-container { font-family: inherit; border-radius: 1.25rem; direction: ltr; }
+[dir='rtl'] .leaflet-popup-content, [dir='rtl'] .leaflet-tooltip { direction: rtl; text-align: right; }
+html[lang='ar'] body { font-family: 'IBM Plex Sans Arabic', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif; }
 .ft-pin { display: grid; place-items: center; border-radius: 9999px; color: #fff; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.25); border: 3px solid #fff; }
 .ft-pin-home { background: #1d513c; width: 34px; height: 34px; }
 .ft-pin-driver { background: #0f1a14; width: 38px; height: 38px; }

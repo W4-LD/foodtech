@@ -53,7 +53,7 @@ class OrderFlowTest extends TestCase
         Livewire::test(Checkout::class)->set('name', 'Guest Tester')->set('phone', '0612345678')->set('address', '10 Rue Test')
             ->call('placeOrder')->assertHasErrors(['lat']);
         $checkout = Livewire::test(Checkout::class)->set('name', 'Guest Tester')->set('phone', '0612345678')->set('address', '10 Rue Test')
-            ->set('lat', 33.585)->set('lng', -7.63)->set('instructions', '3rd floor')->call('placeOrder');
+            ->set('lat', 35.7700)->set('lng', -5.8050)->set('instructions', '3rd floor')->call('placeOrder');
 
         $order = Order::query()->latest('id')->first();
         $checkout->assertRedirect(route('order.placed', $order->code));
@@ -95,18 +95,18 @@ class OrderFlowTest extends TestCase
 
         // 7. Driver: location is refused before the delivery starts.
         $this->actingAs($this->user('driver'));
-        $this->postJson(route('driver.location', $a), ['lat' => 33.59, 'lng' => -7.62])->assertStatus(409);
+        $this->postJson(route('driver.location', $a), ['lat' => 35.7750, 'lng' => -5.8100])->assertStatus(409);
         Livewire::test(Delivery::class, ['assignment' => $a])->call('acknowledge')->call('start')->assertDispatched('gps-start');
         $this->assertSame(OrderStatus::OutForDelivery, $order->fresh()->status);
 
         // Real GPS fix → stored, broadcast, visible to the customer with an ETA.
-        $this->postJson(route('driver.location', $a), ['lat' => 33.5950, 'lng' => -7.6200, 'accuracy' => 8, 'heading' => 180, 'speed' => 7])
+        $this->postJson(route('driver.location', $a), ['lat' => 35.7750, 'lng' => -5.8100, 'accuracy' => 8, 'heading' => 180, 'speed' => 7])
             ->assertOk()->assertJson(['sharing' => true]);
         Event::assertDispatched(DriverLocationUpdated::class);
-        $this->assertEquals(33.595, (float) $driver->fresh()->last_lat);
+        $this->assertEquals(35.775, (float) $driver->fresh()->last_lat);
         $live = $this->getJson(route('track.live', $token))->assertOk()->json();
         $this->assertSame('out_for_delivery', $live['status']);
-        $this->assertEqualsWithDelta(33.595, $live['driver']['lat'], 0.0001);
+        $this->assertEqualsWithDelta(35.775, $live['driver']['lat'], 0.0001);
         $this->assertIsInt($live['driver']['eta_minutes']);
 
         // 8. Delivered: sharing stops, cash payment recorded, no more location accepted.
@@ -114,7 +114,7 @@ class OrderFlowTest extends TestCase
         $order->refresh();
         $this->assertSame(OrderStatus::Delivered, $order->status);
         $this->assertSame('paid', $order->payments()->first()->status);
-        $this->postJson(route('driver.location', $a), ['lat' => 33.6, 'lng' => -7.6])->assertStatus(409);
+        $this->postJson(route('driver.location', $a), ['lat' => 35.776, 'lng' => -5.81])->assertStatus(409);
         $this->assertNull($this->getJson(route('track.live', $token))->json('driver'));
 
         // Full history of the 7 steps.
@@ -201,7 +201,10 @@ class OrderFlowTest extends TestCase
             ->set('rejectReason', 'Out of salmon')->call('reject');
         $this->assertSame(OrderStatus::Cancelled, $order->fresh()->status);
         $this->assertSame('Out of salmon', $order->fresh()->cancel_reason);
-        $this->assertTrue($this->user('admin')->notifications()->where('data->title', 'like', '%rejected%')->exists());
+        $adminNote = $this->user('admin')->notifications()->where('data->key', 'order_status_staff')->get()->first(fn ($n) => str_contains($n->data['params']['note'] ?? '', 'Out of salmon'));
+        $this->assertNotNull($adminNote);
+        $this->assertSame('cancelled', $adminNote->data['params']['status']);
+        $this->assertTrue($this->user('driver')->notifications()->where('data->key', 'kitchen_rejected')->exists());
         $this->assertTrue($this->user('driver')->notifications()->exists());
     }
 }

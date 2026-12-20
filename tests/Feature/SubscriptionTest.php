@@ -23,7 +23,7 @@ class SubscriptionTest extends TestCase
     {
         return app(SubscriptionService::class)->purchase($this->user('customer'), MealPackage::query()->where('type', $type)->first(), [
             'start_date' => today()->addDays(2)->toDateString(), 'weekdays' => $weekdays, 'time_slots' => $slots,
-            'delivery_address' => 'Anfa', 'delivery_lat' => 33.59, 'delivery_lng' => -7.63, 'phone' => '0600000005', 'payment_method' => 'cash_on_delivery',
+            'delivery_address' => 'Anfa', 'delivery_lat' => 35.7712, 'delivery_lng' => -5.8060, 'phone' => '0600000005', 'payment_method' => 'cash_on_delivery',
         ]);
     }
 

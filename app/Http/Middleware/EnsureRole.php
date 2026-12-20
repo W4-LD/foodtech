@@ -20,7 +20,7 @@ class EnsureRole
             Auth::logout();
             $request->session()->invalidate();
 
-            return redirect()->route('login')->with('error', 'Your account has been disabled.');
+            return redirect()->route('login')->with('error', __('Your account has been disabled.'));
         }
         if ($roles && ! $user->hasRole(...$roles)) {
             abort(403, 'You do not have access to this area.');

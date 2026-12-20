@@ -24,7 +24,7 @@ class Subscriptions extends Component
     public function markPaid(int $id): void
     {
         Subscription::query()->findOrFail($id)->payments()->where('status', 'pending')->update(['status' => 'paid', 'paid_at' => now()]);
-        $this->dispatch('toast', message: 'Payment recorded.');
+        $this->dispatch('toast', message: __('Payment recorded.'));
     }
 
     public function render()

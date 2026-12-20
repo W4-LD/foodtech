@@ -25,7 +25,7 @@ class CartPage extends Component
     {
         $cart->remove($id);
         $this->dispatch('cart-updated');
-        $this->dispatch('toast', message: 'Plate removed.');
+        $this->dispatch('toast', message: __('Plate removed.'));
     }
 
     public function duplicate(string $id, Cart $cart): void
@@ -48,7 +48,7 @@ class CartPage extends Component
         $item = collect($cart->items())->firstWhere('id', $id);
         if ($item) {
             SavedMeal::query()->create(['user_id' => auth()->id(), 'meal_id' => $item['meal_id'], 'name' => $item['name'], 'ingredients' => $item['ingredients']]);
-            $this->dispatch('toast', message: 'Saved to your meals.');
+            $this->dispatch('toast', message: __('Saved to your meals.'));
         }
     }
 

@@ -65,7 +65,7 @@ class Delivery extends Component
     {
         try {
             $fn();
-            $this->dispatch('toast', message: $ok);
+            $this->dispatch('toast', message: __($ok));
 
             return true;
         } catch (BusinessRuleException $e) {

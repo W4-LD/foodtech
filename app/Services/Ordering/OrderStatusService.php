@@ -9,11 +9,9 @@ use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\SubscriptionMeal;
 use App\Models\User;
-use App\Notifications\OrderReadyForDelivery;
-use App\Notifications\OrderStatusChanged;
+use App\Services\Notify;
 use App\Enums\RoleName;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 
 /**
  * The only way an order changes status. Checks who may make the move,
@@ -33,10 +31,10 @@ class OrderStatusService
         $role = $asRole ?? ($actor?->roleName()?->value ?? 'customer');
 
         if ($role === 'customer' && $actor && $order->user_id !== $actor->id) {
-            throw new BusinessRuleException('You can only change your own orders.');
+            throw new BusinessRuleException(__('You can only change your own orders.'));
         }
         if (! $from->canTransitionTo($to, $role)) {
-            throw new BusinessRuleException("This order can't move from “{$from->label()}” to “{$to->label()}”.");
+            throw new BusinessRuleException(__('This order can\'t move from “:from” to “:to”.', ['from' => $from->label(), 'to' => $to->label()]));
         }
 
         DB::transaction(function () use ($order, $from, $to, $actor, $note) {
@@ -51,7 +49,7 @@ class OrderStatusService
             $updated = Order::query()->whereKey($order->id)->where('status', $from->value)
                 ->update(['status' => $to->value, 'updated_at' => now()] + $stamps);
             if ($updated === 0) {
-                throw new BusinessRuleException('This order was just updated by someone else. Refresh and try again.');
+                throw new BusinessRuleException(__('This order was just updated by someone else. Refresh and try again.'));
             }
 
             OrderStatusHistory::create([
@@ -93,12 +91,32 @@ class OrderStatusService
             app(\App\Services\Subscriptions\SubscriptionService::class)->refreshCompletion($order->subscription);
         }
         broadcast_safely(new OrderStatusUpdated($order));
-        $order->user?->notify(new OrderStatusChanged($order));
-        if ($to === OrderStatus::Ready) {
-            $staff = User::query()->whereHas('role', fn ($q) => $q->where('name', RoleName::Admin->value))->where('is_active', true)->get();
-            Notification::send($staff, new OrderReadyForDelivery($order));
-        }
+        $this->notifyChange($order, $to, $actor, $note);
 
         return $order;
+    }
+
+    /** Tell everyone concerned: the customer, the admins, the kitchen and the assigned courier. */
+    private function notifyChange(Order $order, OrderStatus $to, ?User $actor, ?string $note): void
+    {
+        $level = match ($to) { OrderStatus::Cancelled => 'danger', OrderStatus::Delivered => 'success', default => 'info' };
+        $p = ['code' => $order->code, 'status' => $to->value, 'actor' => $actor?->name ?? __('Customer'), 'note' => (string) $note];
+
+        // The courier's name is sent by the delivery service when a driver is assigned.
+        if ($to !== OrderStatus::AssignedToDriver) {
+            Notify::user($order->user, 'order_status', $p, route('account.orders.show', $order), $level);
+        }
+        Notify::admins('order_status_staff', $p, route('admin.orders.show', $order), $level, $actor?->id);
+        if (in_array($to, [OrderStatus::Confirmed, OrderStatus::Preparing, OrderStatus::Ready, OrderStatus::Cancelled], true)) {
+            Notify::roles([RoleName::Chef], 'order_status_staff', $p, route('kitchen.board'), $level, $actor?->id);
+        }
+        $driverUser = $order->assignment?->driver?->user;
+        if ($driverUser && $driverUser->id !== $actor?->id && in_array($to, [OrderStatus::Cancelled, OrderStatus::Delivered], true)) {
+            Notify::user($driverUser, 'order_status_staff', $p, route('driver.home'), $level);
+        }
+        if ($to === OrderStatus::Ready) {
+            Notify::admins('order_ready', $p, route('admin.orders.show', $order), 'warning');
+            Notify::availableDrivers('order_ready_drivers', [], route('driver.home'));   // no order details: couriers only see their own deliveries
+        }
     }
 }

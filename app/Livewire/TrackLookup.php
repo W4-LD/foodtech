@@ -19,7 +19,7 @@ class TrackLookup extends Component
         $this->validate(['code' => 'required|string|max:20', 'phone' => 'required|string|max:20']);
         $key = 'track-lookup:'.request()->ip();
         if (RateLimiter::tooManyAttempts($key, 6)) {
-            $this->addError('code', 'Too many attempts. Try again in '.RateLimiter::availableIn($key).' seconds.');
+            $this->addError('code', __('Too many attempts. Try again in :n seconds.', ['n' => RateLimiter::availableIn($key)]));
 
             return null;
         }
@@ -28,7 +28,7 @@ class TrackLookup extends Component
         $digits = fn ($v) => substr(preg_replace('/\D/', '', $v), -9);   // compare the last 9 digits (06… / +2126…)
         $order = Order::query()->where('code', mb_strtoupper(trim($this->code)))->first();
         if (! $order || $digits($order->customer_phone) !== $digits($this->phone)) {
-            $this->addError('code', 'We could not find an order with this code and phone number.');
+            $this->addError('code', __('We could not find an order with this code and phone number.'));
 
             return null;
         }

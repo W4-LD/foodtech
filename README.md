@@ -23,12 +23,26 @@ Order healthy meals weighed to the gram, subscribe to 30‑meal plans, and follo
 
 Each package shows meal count, price, price per meal, features, customization rules, validity and delivery conditions. Meals can be changed until midnight before their delivery day. Every morning at 05:00 the day's plan meals become kitchen orders (prepaid, price 0); empty slots get the day's first chef option.
 
-### Nutrition assistant (hybrid chatbot)
-- Understands requests like *"700 kcal, at least 50 g protein, low carb, no avocado"* (English and French).
-- **The AI is only used to understand the request** (turn it into filters). Meals, ingredients, grams, prices and nutrition always come from the database; ids the AI returns are checked against the database and anything unknown is dropped.
-- Portions are tuned within each ingredient's allowed range, and each card shows which targets are met.
-- "Add to My Order" only puts the plate in the cart — the order is placed only when the customer confirms at checkout.
-- Works fully without an AI key (rule-based parser), and falls back automatically if the AI provider fails.
+### Nutrition & ordering assistant (AI with database tools)
+- Speaks **Arabic, Moroccan Darija (Arabic or Latin letters), French and English** and answers in the customer's language.
+- **Never invents items or prices.** With an AI key, the model can only answer through backend tools (function calling) that read the real database:
+  `search_menu`, `get_meal_details`, `list_ingredients`, `calculate_plate`, `fit_meals_to_targets`, `calculate_nutrition_needs`, `list_packages`, `build_meal_plan`, `propose_order`, `get_my_orders`, `get_my_profile` (`app/Services/Chatbot/ChatTools.php`).
+- **Needs from stats:** *"100 kg, 182 cm, trains 4×/week"* → BMR (Mifflin‑St Jeor) × activity, daily and per‑meal calories, protein, carbs and fat.
+- **Weekly or monthly plans** built from the real FoodTech packs (Standard / Customize / Athlete), with exact grams and macros for every meal, tuned within each ingredient's allowed range.
+- **Orders:** the assistant prepares an order proposal with exact totals; it is placed only when the customer presses **Confirm & place order** (cash on delivery, Tangier address). Guests go to checkout. Customers can also fill their Customize/Athlete plan meals from a plan or save the needs as daily goals.
+- Works without an AI key (rule-based engine with the same database tools) and falls back automatically if the provider fails.
+
+### Notifications (real time)
+Every change — new orders, every status change, courier assignment and acknowledgement, delivery problems, menu/ingredient/package/settings changes, stock adjustments, profile and account changes, subscriptions — creates a **database notification** for the relevant roles (customer, chef, driver, admin) and is pushed live (bell + toast) on the private channel `App.Models.User.{id}`. Notifications are stored language‑neutral and shown in each reader's language. Without Reverb the bell polls every `FOODTECH_NOTIFICATION_POLL` seconds (default 15), so it also works on shared hosting.
+
+### Tangier only
+Delivery is limited to **Tangier, Morocco** (`config/foodtech.php` → `delivery.zone`, a polygon). The map is restricted to Tangier and the zone is drawn on it; pins outside are refused in the browser, and checkout, subscriptions, the profile address and the order service all validate the point on the server with a clear message.
+
+### Live courier card
+For active orders the customer sees the courier's live position on a map plus a card with their name, vehicle and **Call (`tel:`) / WhatsApp** buttons (also on the tracking page, the customer dashboard and the admin order page). Drivers get the same buttons for the customer.
+
+### Languages
+Full **Arabic (right‑to‑left), French and English** interface: pages, errors, validation messages, notifications, emails and catalogue content (meal, ingredient, category and package texts have FR/AR fields in the admin). The language switcher saves the choice in the session and on the user's account; otherwise the browser language is used.
 
 ---
 
@@ -88,7 +102,7 @@ Change or disable these before going live (Admin → Drivers & staff / Customers
 | MySQL | Everything | `DB_*` |
 | Laravel Reverb (self-hosted, free) | Instant updates (optional, polling otherwise) | `REVERB_*`, `VITE_REVERB_*` — rebuild assets (`npm run build`) after changing them |
 | OpenStreetMap tiles | Maps | none (respect the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/); use a tile provider for heavy traffic) |
-| AI API (optional) | Smarter request understanding in the assistant | `AI_PROVIDER` (`anthropic` or `openai`), `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL` |
+| AI API (optional) | Conversational assistant with database tools | `AI_PROVIDER` (`anthropic` or `openai`), `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`, `AI_MAX_TOOL_ROUNDS`, `AI_TIMEOUT` |
 | SMTP (optional) | Email notifications | `FOODTECH_MAIL_NOTIFICATIONS=true` + `MAIL_*` |
 
 **Driver GPS needs HTTPS.** Browsers only share location on `https://` or `localhost`. To test on a real phone, expose the app over HTTPS (e.g. a tunnel such as ngrok or Cloudflare Tunnel) or deploy it with a certificate.
@@ -118,7 +132,12 @@ app/Services/Nutrition/    NutritionCalculator, PlateTotals
 app/Services/Ordering/     PlateResolver, Cart, OrderService, OrderStatusService, StockService
 app/Services/Delivery/     DeliveryService (assign, start, GPS, ETA), Geo
 app/Services/Subscriptions SubscriptionService, DailyMenuService
-app/Services/Chatbot/      RuleBasedParser, AiIntentExtractor, MealRecommender, ChatbotService
+app/Services/Chatbot/      ChatbotService, AiAgent, ChatTools, PlanBuilder, LanguageDetector, RuleBasedParser, MealRecommender
+app/Services/Nutrition/    NeedsCalculator (stats → daily and per-meal needs)
+app/Notifications/         SystemNotification (database + broadcast, rendered per language)
+app/Observers/             AuditObserver (menu, settings, profile and account changes)
+app/Support/DeliveryZone   Tangier polygon (server-side geofence)
+lang/                      fr.json, ar.json, notifications and validation in en/fr/ar
 app/Livewire/              All screens (public, Account, Kitchen, Driver, Admin)
 app/Policies/              Order, Subscription, DeliveryAssignment
 resources/js/app.js        Echo/Reverb, Leaflet maps, driver GPS sharing
@@ -132,7 +151,7 @@ resources/js/app.js        Echo/Reverb, Leaflet maps, driver GPS sharing
 php artisan test
 ```
 
-42 tests / 273 assertions on an in-memory SQLite database. They cover the nutrition math; the full guest flow (builder → cart → checkout → kitchen → admin assignment → driver GPS → live tracking → delivered); identical vs. separately customized plates; gram limits; stock reservation and release; tracking security; role permissions and broadcast channels; the three package rules, the edit cutoff, daily order generation and cancellation; the chatbot's parsing, database-only recommendations, cart-only behaviour, privacy and AI fallback; and resilience when Reverb is down.
+55 tests / 2,000+ assertions on an in-memory SQLite database. They cover the nutrition math; the full guest flow (builder → cart → checkout → kitchen → admin assignment → driver GPS → live tracking → delivered); identical vs. separately customized plates; gram limits; stock reservation and release; tracking security; role permissions and broadcast channels; the three package rules, the edit cutoff, daily order generation and cancellation; the assistant (Arabic/Darija/French/English, needs from stats, weekly plans, AI tool calls against the database, confirm-only ordering, privacy and fallback); notifications per role and language; the Tangier geofence; the courier card; language switching and RTL; a check that every interface string has French and Arabic text; and resilience when Reverb is down.
 
 ## Production checklist
 - `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, real `REVERB_*` secrets.
@@ -140,3 +159,4 @@ php artisan test
 - Keep `php artisan reverb:start` running (Supervisor/systemd).
 - `php artisan config:cache route:cache view:cache` after deploys.
 - Replace the demo accounts.
+- **Shared hosting (e.g. Hostinger without VPS):** set `BROADCAST_CONNECTION=log` — the bell and tracking fall back to polling; run the scheduler with a cron job; build assets locally (`npm run build`) and upload `public/build`.

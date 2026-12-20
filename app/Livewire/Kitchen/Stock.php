@@ -47,7 +47,7 @@ class Stock extends Component
             'count' => $stock->setQuantity($ing, (float) $this->quantity, auth()->user()),
         };
         $this->showAdjust = false;
-        $this->dispatch('toast', message: "Stock updated for {$ing->name}.");
+        $this->dispatch('toast', message: __('Stock updated for :name.', ['name' => $ing->localized('name')]));
     }
 
     public function setThreshold(int $id, $value): void

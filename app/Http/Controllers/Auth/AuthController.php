@@ -24,7 +24,7 @@ class AuthController extends Controller
     {
         $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
         if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
-            throw ValidationException::withMessages(['email' => 'These credentials do not match an active account.']);
+            throw ValidationException::withMessages(['email' => __('These credentials do not match an active account.')]);
         }
         $request->session()->regenerate();
 
@@ -48,6 +48,7 @@ class AuthController extends Controller
             $user = User::create([
                 'name' => $data['name'], 'email' => mb_strtolower($data['email']), 'phone' => $data['phone'],
                 'password' => Hash::make($data['password']), 'role_id' => Role::idFor(RoleName::Customer), 'is_active' => true,
+                'locale' => app()->getLocale(),
             ]);
             $user->customer()->create([]);
 
@@ -55,8 +56,10 @@ class AuthController extends Controller
         });
         Auth::login($user);
         $request->session()->regenerate();
+        \App\Services\Notify::user($user, 'welcome', ['name' => $user->name], route('account.dashboard'), 'success');
+        \App\Services\Notify::admins('customer_registered', ['name' => $user->name], route('admin.customers'));
 
-        return redirect()->intended(route('account.dashboard'))->with('success', 'Welcome to FoodTech!');
+        return redirect()->intended(route('account.dashboard'))->with('success', __('Welcome to FoodTech!'));
     }
 
     public function logout(Request $request)

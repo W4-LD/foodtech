@@ -39,7 +39,7 @@ class OrderShow extends Component
         try {
             $statuses->transition(Order::query()->findOrFail($this->orderId), OrderStatus::from($to), auth()->user(), $this->note ?: null, 'admin');
             $this->note = '';
-            $this->dispatch('toast', message: 'Status updated.');
+            $this->dispatch('toast', message: __('Status updated.'));
         } catch (BusinessRuleException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         }
@@ -50,7 +50,7 @@ class OrderShow extends Component
         $this->validate(['driverId' => 'required|exists:drivers,id']);
         try {
             $delivery->assign(Order::query()->findOrFail($this->orderId), Driver::query()->findOrFail($this->driverId), auth()->user());
-            $this->dispatch('toast', message: 'Driver assigned and notified.');
+            $this->dispatch('toast', message: __('Driver assigned and notified.'));
         } catch (BusinessRuleException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
         }
@@ -72,6 +72,7 @@ class OrderShow extends Component
             'drivers' => $drivers,
             'next' => array_values(array_filter(OrderStatus::cases(), fn ($s) => $order->status->canTransitionTo($s, 'admin') && $s !== OrderStatus::AssignedToDriver)),
             'live' => TrackingController::payload($order, app(DeliveryService::class)),
-        ])->title('Order '.$order->code);
+            'courier' => TrackingController::courier($order),
+        ])->title(__('Order :code', ['code' => $order->code]));
     }
 }

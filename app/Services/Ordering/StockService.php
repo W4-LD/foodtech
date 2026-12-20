@@ -2,6 +2,7 @@
 
 namespace App\Services\Ordering;
 
+use App\Services\Notify;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Ingredient;
 use App\Models\IngredientStock;
@@ -32,8 +33,8 @@ class StockService
                 ->where('quantity', '>=', $amount)
                 ->update(['quantity' => DB::raw('quantity - '.((float) $amount)), 'updated_at' => now()]);
             if ($updated === 0) {
-                $name = Ingredient::query()->whereKey($ingredientId)->value('name') ?? 'An ingredient';
-                throw new BusinessRuleException("Not enough {$name} in stock for this order.");
+                $name = Ingredient::query()->find($ingredientId)?->localized('name') ?? __('An ingredient');
+                throw new BusinessRuleException(__('Not enough :name in stock for this order.', ['name' => $name]));
             }
             StockMovement::create([
                 'ingredient_id' => $ingredientId, 'change' => -$amount, 'reason' => 'order', 'order_id' => $orderId,
@@ -66,7 +67,7 @@ class StockService
     /** Manual restock / correction from the admin. */
     public function adjust(Ingredient $ingredient, float $change, string $reason, ?User $by = null, ?string $note = null): IngredientStock
     {
-        return DB::transaction(function () use ($ingredient, $change, $reason, $by, $note) {
+        $stock = DB::transaction(function () use ($ingredient, $change, $reason, $by, $note) {
             $stock = IngredientStock::query()->firstOrCreate(['ingredient_id' => $ingredient->id], ['quantity' => 0]);
             $newQty = max(0, $stock->quantity + $change);
             $applied = $newQty - $stock->quantity;
@@ -78,6 +79,16 @@ class StockService
 
             return $stock->fresh();
         });
+        if ($by) {   // a person changed the stock: tell the rest of the kitchen and the admins
+            $p = ['ingredient_id' => $ingredient->id, 'ingredient' => $ingredient->name, 'reason' => in_array($reason, ['received', 'waste', 'adjustment'], true) ? $reason : 'adjustment',
+                'qty' => grams(round((float) $stock->quantity, 1), $ingredient->unit), 'actor' => $by->name];
+            Notify::roles([\App\Enums\RoleName::Admin, \App\Enums\RoleName::Chef], 'stock_adjusted', $p, route('kitchen.stock'), 'info', $by->id);
+            if ($stock->isLow()) {
+                Notify::roles([\App\Enums\RoleName::Admin, \App\Enums\RoleName::Chef], 'low_stock', $p, route('kitchen.stock'), 'warning');
+            }
+        }
+
+        return $stock;
     }
 
     public function setQuantity(Ingredient $ingredient, float $quantity, ?User $by = null): IngredientStock

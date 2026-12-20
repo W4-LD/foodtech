@@ -64,6 +64,28 @@ class TrackingController extends Controller
             ])->values()->all();
     }
 
+    /**
+     * Courier name and contact for the customer, only once a courier is
+     * assigned and until the order is delivered.
+     */
+    public static function courier(Order $order): ?array
+    {
+        $order->loadMissing('assignment.driver.user');
+        $driver = $order->assignment?->driver;
+        if (! $driver?->user || ! in_array($order->status, [OrderStatus::AssignedToDriver, OrderStatus::OutForDelivery], true)) {
+            return null;
+        }
+
+        return [
+            'name' => $driver->user->name,
+            'first_name' => \Illuminate\Support\Str::before($driver->user->name, ' '),
+            'phone' => $driver->user->phone,
+            'vehicle' => $driver->vehicle_type,
+            'plate' => $driver->vehicle_plate,
+            'status' => $order->status === OrderStatus::OutForDelivery ? __('On the way to you') : __('Will pick up your order soon'),
+        ];
+    }
+
     /** Driver position is only revealed while the order is out for delivery. */
     public static function payload(Order $order, DeliveryService $delivery): array
     {
